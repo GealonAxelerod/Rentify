@@ -1,0 +1,16 @@
+using Rentify_Project_api.DTO.Incoming;
+using Rentify_Project_api.DTO.Outcoming;
+using Rentify_Project_api.Models;
+
+namespace Rentify_Project_api.Services;
+
+public interface IAdminService
+{
+    Task<IEnumerable<StaffApplication>> GetPendingApplicationsAsync();
+    Task<IEnumerable<StaffApplication>> GetAllApplicationsAsync();
+    Task<RegisterResponse> ReviewApplicationAsync(int applicationId, ReviewStaffApplicationRequest request);
+    Task<RegisterResponse> CreateStaffAccountAsync(CreateStaffAccountRequest request);
+    Task<IEnumerable<object>> GetAllStaffAsync();
+    Task<IEnumerable<Notification>> GetAdminNotificationsAsync();
+    Task<IEnumerable<object>> GetAllUsersAsync();
+}

@@ -1,0 +1,169 @@
+using System.IdentityModel.Tokens.Jwt;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Rentify_Project_api.DTO.Incoming;
+using Rentify_Project_api.DTO.Outcoming;
+using Rentify_Project_api.Services;
+
+namespace Rentify_Project_api.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+public class AuthController : ControllerBase
+{
+    private readonly IAuthService _authService;
+    public AuthController(IAuthService authService) => _authService = authService;
+
+    // ── Login ────────────────────────────────────────────────────────────
+
+    /// <summary>Customer login (email + password). Rejects admin and staff accounts.</summary>
+    [HttpPost("login")]
+    public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request)
+    {
+        var response = await _authService.LoginAsync(request);
+        if (string.IsNullOrEmpty(response.Token)) return BadRequest(response);
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Staff login (email + password + staff code).
+    /// Staff code is sent to the applicant's customer notification when admin creates their account.
+    /// Only accounts created by the admin can log in here.
+    /// </summary>
+    [HttpPost("staff-login")]
+    public async Task<ActionResult<AuthResponse>> StaffLogin([FromBody] StaffLoginRequest request)
+    {
+        var response = await _authService.StaffLoginAsync(request);
+        if (string.IsNullOrEmpty(response.Token)) return Unauthorized(response);
+        return Ok(response);
+    }
+
+    /// <summary>Admin-only login. Rejects all non-admin accounts.</summary>
+    [HttpPost("admin-login")]
+    public async Task<ActionResult<AuthResponse>> AdminLogin([FromBody] LoginRequest request)
+    {
+        var response = await _authService.AdminLoginAsync(request);
+        if (string.IsNullOrEmpty(response.Token)) return Unauthorized(response);
+        return Ok(response);
+    }
+
+    // ── Registration ─────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Staff self-registration. Creates a pending application reviewed by admin.
+    /// On approval, staff code is emailed automatically — one tap from admin.
+    /// </summary>
+    [HttpPost("register-staff")]
+    public async Task<ActionResult<RegisterResponse>> RegisterStaff([FromBody] RegisterStaffRequest request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var response = await _authService.RegisterStaffAsync(request);
+        if (response.Message.Contains("already")) return Conflict(response);
+        return Ok(response);
+    }
+
+    /// <summary>Register a new customer account. Automatically creates a Customer profile.</summary>
+    [HttpPost("register")]
+    public async Task<ActionResult<RegisterResponse>> Register([FromBody] RegisterRequest request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var response = await _authService.RegisterAsync(request);
+        if (response.Message == "Email already exists") return Conflict(response);
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Register the admin account. Only one admin allowed — blocked after first registration.
+    /// </summary>
+    [HttpPost("register-admin")]
+    public async Task<ActionResult<RegisterResponse>> RegisterAdmin([FromBody] RegisterRequest request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var response = await _authService.RegisterAdminAsync(request);
+        if (response.Message.Contains("already exists")) return Conflict(response);
+        return Ok(response);
+    }
+
+    // ── Staff application ────────────────────────────────────────────────
+
+    /// <summary>
+    /// Customer applies to become staff. Max 3 active applications.
+    /// Admin is notified automatically. Admin then reviews and creates the staff account.
+    /// </summary>
+    [HttpPost("apply-staff")]
+    public async Task<ActionResult<StaffApplicationResponse>> ApplyForStaff([FromBody] StaffApplicationRequest request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var response = await _authService.ApplyForStaffAsync(request);
+        if (response.Message.Contains("not a registered customer") ||
+            response.Message.Contains("limit reached"))
+            return BadRequest(response);
+        return Ok(response);
+    }
+
+    // ── Password reset (3 steps) ─────────────────────────────────────────
+
+    /// <summary>
+    /// Step 1 — Enter email. Generates a 6-digit OTP valid for 15 minutes.
+    /// OTP is delivered via in-app notification (email sender can be wired in later).
+    /// Always returns the same message regardless of whether email exists (security).
+    /// </summary>
+    [HttpPost("forgot-password")]
+    public async Task<ActionResult<RegisterResponse>> ForgotPassword([FromBody] ForgotPasswordRequest request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var response = await _authService.ForgotPasswordAsync(request);
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Step 2 — Verify the 6-digit OTP. Returns success if valid and not expired.
+    /// </summary>
+    [HttpPost("verify-reset-code")]
+    public async Task<ActionResult<RegisterResponse>> VerifyResetCode([FromBody] VerifyResetCodeRequest request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var response = await _authService.VerifyResetCodeAsync(request);
+        if (response.Message.Contains("Invalid")) return BadRequest(response);
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Step 3 — Submit email + OTP + new password + confirm password.
+    /// OTP is marked used after success and cannot be reused.
+    /// </summary>
+    [HttpPost("reset-password")]
+    public async Task<ActionResult<RegisterResponse>> ResetPassword([FromBody] ResetPasswordRequest request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var response = await _authService.ResetPasswordAsync(request);
+        if (response.Message.Contains("Invalid")) return BadRequest(response);
+        return Ok(response);
+    }
+
+    // ── Session ──────────────────────────────────────────────────────────
+
+    /// <summary>Logout the current user.</summary>
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout()
+    {
+        var userIdStr = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        if (int.TryParse(userIdStr, out var userId))
+            await _authService.LogoutAsync(userId);
+        return Ok(new { message = "Logged out." });
+    }
+
+    /// <summary>Get the currently authenticated user's info from the JWT token.</summary>
+    [HttpGet("me")]
+    [Authorize]
+    public IActionResult Me()
+    {
+        return Ok(new
+        {
+            userId    = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value,
+            email     = User.FindFirst(JwtRegisteredClaimNames.Email)?.Value,
+            loginType = User.FindFirst("login_type")?.Value
+        });
+    }
+}

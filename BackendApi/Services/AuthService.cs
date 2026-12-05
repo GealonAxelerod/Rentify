@@ -1,0 +1,384 @@
+using Rentify_Project_api.DTO.Incoming;
+using Rentify_Project_api.DTO.Incoming;
+using Rentify_Project_api.DTO.Outcoming;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Rentify_Project_api.Data;
+using Rentify_Project_api.Models;
+using Microsoft.AspNetCore.Identity;
+
+namespace Rentify_Project_api.Services;
+
+public class AuthService : IAuthService
+{
+    private readonly AppDbContext _context;
+    private readonly IPasswordHasher<User> _passwordHasher;
+    private readonly JwtSettings _jwtSettings;
+    private readonly IEmailService _emailService;
+
+    private const int StaffApplicationLimit = 3;
+    private const int OtpExpiryMinutes = 15;
+
+    public AuthService(AppDbContext context, IPasswordHasher<User> passwordHasher, JwtSettings jwtSettings, IEmailService emailService)
+    {
+        _context = context;
+        _passwordHasher = passwordHasher;
+        _jwtSettings = jwtSettings;
+        _emailService = emailService;
+    }
+
+    // ── Login ────────────────────────────────────────────────────────────
+
+    public async Task<AuthResponse> LoginAsync(LoginRequest request)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+        if (user == null)
+            return Fail();
+
+        // Admin and Staff must use their own login endpoints
+        if (user.LoginType == "Admin" || user.LoginType == "Staff")
+            return Fail();
+
+        if (!VerifyPassword(user, request.Password))
+            return Fail();
+
+        // Mark customer online
+        var customer = await _context.Customers.FirstOrDefaultAsync(c => c.CustomerId == user.UserId);
+        if (customer != null) { customer.Status = true; await _context.SaveChangesAsync(); }
+
+        return BuildToken(user);
+    }
+
+    public async Task<AuthResponse> AdminLoginAsync(LoginRequest request)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+        if (user == null || user.LoginType != "Admin")
+            return new AuthResponse { Message = "Invalid credentials or not an admin account." };
+
+        if (!VerifyPassword(user, request.Password))
+            return new AuthResponse { Message = "Invalid credentials or not an admin account." };
+
+        return BuildToken(user, "Admin login successful.");
+    }
+
+    public async Task<AuthResponse> StaffLoginAsync(StaffLoginRequest request)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+        if (user == null || user.LoginType != "Staff")
+            return new AuthResponse { Message = "Invalid credentials." };
+
+        // Must have a Staff profile row — only admin-created accounts have one
+        var staffProfile = await _context.StaffMembers.FirstOrDefaultAsync(s => s.StaffId == user.UserId);
+        if (staffProfile == null)
+            return new AuthResponse { Message = "Invalid credentials." };
+
+        if (!VerifyPassword(user, request.Password))
+            return new AuthResponse { Message = "Invalid credentials." };
+
+        // Verify the staff code — use the same hasher pattern (treat User as the entity)
+        var codeResult = _passwordHasher.VerifyHashedPassword(user, staffProfile.StaffCodeHash, request.StaffCode);
+        if (codeResult == PasswordVerificationResult.Failed)
+            return new AuthResponse { Message = "Invalid staff code." };
+
+        return BuildToken(user, "Staff login successful.");
+    }
+
+    public async Task LogoutAsync(int userId)
+    {
+        var customer = await _context.Customers.FirstOrDefaultAsync(c => c.CustomerId == userId);
+        if (customer != null) { customer.Status = false; await _context.SaveChangesAsync(); }
+    }
+
+    // ── Registration ─────────────────────────────────────────────────────
+
+    public async Task<RegisterResponse> RegisterAsync(RegisterRequest request)
+    {
+        if (await _context.Users.AnyAsync(u => u.Email == request.Email))
+            return new RegisterResponse { Message = "Email already exists" };
+
+        var newUser = new User
+        {
+            Email = request.Email,
+            UserName = request.UserName,
+            LoginType = "Email",
+            CreatedAt = DateTime.UtcNow
+        };
+        newUser.PasswordHash = _passwordHasher.HashPassword(newUser, request.Password);
+
+        await _context.Users.AddAsync(newUser);
+        await _context.SaveChangesAsync();
+
+        var customer = new Customer
+        {
+            CustomerId = newUser.UserId,
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            Phone = request.Phone,
+            Status = false,
+            CreatedAt = DateTime.UtcNow
+        };
+        await _context.Customers.AddAsync(customer);
+        await _context.SaveChangesAsync();
+
+        return new RegisterResponse { Message = "Registration successful" };
+    }
+
+    public async Task<RegisterResponse> RegisterAdminAsync(RegisterRequest request)
+    {
+        if (await _context.Admins.AnyAsync())
+            return new RegisterResponse { Message = "An admin account already exists. Only one admin is allowed." };
+
+        if (await _context.Users.AnyAsync(u => u.Email == request.Email))
+            return new RegisterResponse { Message = "Email already exists" };
+
+        var adminUser = new User
+        {
+            Email = request.Email,
+            UserName = request.UserName ?? "Admin",
+            LoginType = "Admin",
+            CreatedAt = DateTime.UtcNow
+        };
+        adminUser.PasswordHash = _passwordHasher.HashPassword(adminUser, request.Password);
+
+        await _context.Users.AddAsync(adminUser);
+        await _context.SaveChangesAsync();
+
+        await _context.Admins.AddAsync(new Admin { AdminId = adminUser.UserId, CreatedAt = DateTime.UtcNow });
+        await _context.SaveChangesAsync();
+
+        return new RegisterResponse { Message = "Admin account created successfully" };
+    }
+
+    // ── Staff application ────────────────────────────────────────────────
+
+    public async Task<RegisterResponse> RegisterStaffAsync(RegisterStaffRequest request)
+    {
+        // Block duplicate emails
+        if (await _context.Users.AnyAsync(u => u.Email == request.Email))
+            return new RegisterResponse { Message = "Email already in use." };
+
+        // Also block if already has a pending application with same email
+        if (await _context.StaffApplications.AnyAsync(a => a.ApplicantEmail == request.Email && a.Status == "Pending"))
+            return new RegisterResponse { Message = "A pending application already exists for this email." };
+
+        // Hash password now — store in application until admin approves
+        var tempUser = new User { Email = request.Email };
+        string passwordHash = _passwordHasher.HashPassword(tempUser, request.Password);
+
+        var application = new StaffApplication
+        {
+            ApplicantFullName = request.FullName,
+            ApplicantEmail = request.Email,
+            ApplicantPasswordHash = passwordHash,
+            Status = "Pending"
+        };
+
+        await _context.StaffApplications.AddAsync(application);
+        await _context.SaveChangesAsync();
+
+        // Notify admin
+        var admin = await _context.Users.FirstOrDefaultAsync(u => u.LoginType == "Admin");
+        if (admin != null)
+        {
+            await NotifyUserAsync(admin.UserId, "StaffApplication",
+                $"New staff application from {request.FullName} ({request.Email}).",
+                "New staff application submitted");
+        }
+
+        return new RegisterResponse { Message = "Application submitted. Pending admin approval." };
+    }
+
+    public async Task<StaffApplicationResponse> ApplyForStaffAsync(StaffApplicationRequest request)
+    {
+        var customer = await _context.Customers.FirstOrDefaultAsync(c => c.CustomerId == request.UserId);
+        if (customer == null)
+            return new StaffApplicationResponse { Message = "User is not a registered customer." };
+
+        int activeCount = await _context.StaffApplications
+            .CountAsync(a => a.UserId == request.UserId
+                          && (a.Status == "Pending" || a.Status == "Approved"));
+
+        if (activeCount >= StaffApplicationLimit)
+            return new StaffApplicationResponse
+            {
+                Message = $"Staff application limit reached. Maximum {StaffApplicationLimit} active applications allowed."
+            };
+
+        var application = new StaffApplication
+        {
+            UserId = request.UserId,
+            ListingId = request.ListingId,
+            Type = request.Type,
+            Status = "Pending"
+        };
+        await _context.StaffApplications.AddAsync(application);
+        await _context.SaveChangesAsync();
+
+        // Notify admin
+        var admin = await _context.Users.FirstOrDefaultAsync(u => u.LoginType == "Admin");
+        if (admin != null)
+        {
+            await NotifyUserAsync(admin.UserId, "StaffApplication",
+                $"New staff application from customer ID {request.UserId} for listing ID {request.ListingId} (Type: {request.Type}).",
+                "New staff application submitted");
+        }
+
+        return new StaffApplicationResponse
+        {
+            Message = "Staff application submitted. The admin has been notified.",
+            ApplicationId = application.ApplicationId
+        };
+    }
+
+    // ── Password reset ───────────────────────────────────────────────────
+
+    public async Task<RegisterResponse> ForgotPasswordAsync(ForgotPasswordRequest request)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+
+        // Always return the same message — don't reveal whether email exists
+        if (user == null)
+            return new RegisterResponse { Message = "If that email exists, a reset code has been sent." };
+
+        // Invalidate any existing unused OTPs for this user
+        var oldOtps = await _context.PasswordResetOtps
+            .Where(o => o.UserId == user.UserId && !o.Used)
+            .ToListAsync();
+        _context.PasswordResetOtps.RemoveRange(oldOtps);
+
+        // Generate a 6-digit OTP
+        string plainCode = GenerateOtp();
+
+        var otp = new PasswordResetOtp
+        {
+            UserId = user.UserId,
+            OtpHash = _passwordHasher.HashPassword(user, plainCode),
+            ExpiresAt = DateTime.UtcNow.AddMinutes(OtpExpiryMinutes),
+            Used = false
+        };
+        await _context.PasswordResetOtps.AddAsync(otp);
+        await _context.SaveChangesAsync();
+
+        // Send OTP via email
+        await _emailService.SendPasswordResetOtpAsync(user.Email, plainCode);
+
+        return new RegisterResponse { Message = "If that email exists, a reset code has been sent." };
+    }
+
+    public async Task<RegisterResponse> VerifyResetCodeAsync(VerifyResetCodeRequest request)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+        if (user == null)
+            return new RegisterResponse { Message = "Invalid or expired code." };
+
+        var otp = await _context.PasswordResetOtps
+            .Where(o => o.UserId == user.UserId && !o.Used && o.ExpiresAt > DateTime.UtcNow)
+            .OrderByDescending(o => o.ExpiresAt)
+            .FirstOrDefaultAsync();
+
+        if (otp == null)
+            return new RegisterResponse { Message = "Invalid or expired code." };
+
+        var result = _passwordHasher.VerifyHashedPassword(user, otp.OtpHash, request.Code);
+        if (result == PasswordVerificationResult.Failed)
+            return new RegisterResponse { Message = "Invalid or expired code." };
+
+        return new RegisterResponse { Message = "Code verified. Proceed to reset your password." };
+    }
+
+    public async Task<RegisterResponse> ResetPasswordAsync(ResetPasswordRequest request)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+        if (user == null)
+            return new RegisterResponse { Message = "Invalid or expired code." };
+
+        var otp = await _context.PasswordResetOtps
+            .Where(o => o.UserId == user.UserId && !o.Used && o.ExpiresAt > DateTime.UtcNow)
+            .OrderByDescending(o => o.ExpiresAt)
+            .FirstOrDefaultAsync();
+
+        if (otp == null)
+            return new RegisterResponse { Message = "Invalid or expired code." };
+
+        var result = _passwordHasher.VerifyHashedPassword(user, otp.OtpHash, request.Code);
+        if (result == PasswordVerificationResult.Failed)
+            return new RegisterResponse { Message = "Invalid or expired code." };
+
+        // Set the new password and mark OTP as used
+        user.PasswordHash = _passwordHasher.HashPassword(user, request.NewPassword);
+        otp.Used = true;
+        await _context.SaveChangesAsync();
+
+        return new RegisterResponse { Message = "Password reset successfully. You can now log in." };
+    }
+
+    // ── Private helpers ──────────────────────────────────────────────────
+
+    private AuthResponse Fail() =>
+        new AuthResponse { Message = "Invalid email or password" };
+
+    private bool VerifyPassword(User user, string plainPassword) =>
+        _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, plainPassword)
+            != PasswordVerificationResult.Failed;
+
+    private AuthResponse BuildToken(User user, string message = "Login successful.")
+    {
+        var claims = new List<Claim>
+        {
+            new Claim(JwtRegisteredClaimNames.Sub, user.UserId.ToString()),
+            new Claim(JwtRegisteredClaimNames.Email, user.Email),
+            new Claim("login_type", user.LoginType)
+        };
+
+        var expiresAt = DateTime.UtcNow.AddMinutes(60);
+        var credentials = new SigningCredentials(_jwtSettings.SigningKey, SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityToken(
+            issuer: _jwtSettings.Issuer,
+            audience: _jwtSettings.Audience,
+            claims: claims,
+            expires: expiresAt,
+            signingCredentials: credentials);
+
+        return new AuthResponse
+        {
+            Message = message,
+            Token = new JwtSecurityTokenHandler().WriteToken(token),
+            ExpiresAt = expiresAt
+        };
+    }
+
+    private static string GenerateOtp()
+    {
+        // Cryptographically random 6-digit code
+        using var rng = RandomNumberGenerator.Create();
+        var bytes = new byte[4];
+        rng.GetBytes(bytes);
+        int value = Math.Abs(BitConverter.ToInt32(bytes, 0)) % 1_000_000;
+        return value.ToString("D6");
+    }
+
+    private async Task NotifyUserAsync(int userId, string typeName, string message, string typeDescription)
+    {
+        var notifType = await _context.NotificationTypes
+            .FirstOrDefaultAsync(nt => nt.TypeName == typeName);
+
+        if (notifType == null)
+        {
+            notifType = new NotificationType { TypeName = typeName, Description = typeDescription };
+            await _context.NotificationTypes.AddAsync(notifType);
+            await _context.SaveChangesAsync();
+        }
+
+        await _context.Notifications.AddAsync(new Notification
+        {
+            UserId = userId,
+            NotificationTypeId = notifType.NotificationTypeId,
+            Message = message,
+            CreatedAt = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
+    }
+}

@@ -1,0 +1,11 @@
+@Rentify_Project_api_HostAddress = http://localhost:5285
+
+GET {{Rentify_Project_api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{Rentify_Project_api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
