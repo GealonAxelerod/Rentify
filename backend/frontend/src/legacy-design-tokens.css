@@ -1,0 +1,84 @@
+.storefront,
+.admin-shell,
+.admin-login-page {
+  --primary: #3978D5;
+  --primary-rgb: 57, 120, 213;
+  --primary-light: #EAF3FF;
+  --bg: #F3F8FF;
+  --surface: #FFFFFF;
+  --text-dark: #0F172A;
+  --text-muted: #64748B;
+  --text-light: #94A3B8;
+  --border: #DCE8F5;
+  --border-light: #EDF4FC;
+  --success: #3475C7;
+  --success-light: #E9F3FF;
+  --success-soft: #E7F7F4;
+  --success-line: #99F6E4;
+  --warning: #F59E0B;
+  --warning-soft: #FFFBEB;
+  --warning-line: #FDE68A;
+  --info: #0EA5E9;
+  --danger: #EF4444;
+  --danger-soft: #FEF2F2;
+  --danger-softer: #FDF2F2;
+  --danger-line: #FECACA;
+  --danger-shadow: rgba(239, 68, 68, 0.3);
+  --ink-1: #0F172A;
+  --ink-2: #334155;
+  --ink-3: #64748B;
+  --ink-4: #94A3B8;
+  --surface-1: #FFFFFF;
+  --surface-2: #F8FAFC;
+  --line-1: #E2E8F0;
+  --line-2: #F1F5F9;
+  --accent: #2563EB;
+  --accent-soft: #EEF2FF;
+  --accent-softer: #EFF6FF;
+  --accent-line: #BFDBFE;
+  --accent-shadow: rgba(37, 99, 235, 0.25);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 16px -4px rgba(45, 93, 150, 0.12);
+  --shadow-lg: 0 12px 30px -8px rgba(45, 93, 150, 0.16);
+}
+
+[data-theme="dark"] .storefront,
+[data-theme="dark"] .admin-shell,
+[data-theme="dark"] .admin-login-page {
+  --primary: #5B9AE5;
+  --primary-rgb: 91, 154, 229;
+  --primary-light: #1E3A5F;
+  --bg: #0B1220;
+  --surface: #111A2E;
+  --text-dark: #E2E8F0;
+  --text-muted: #A9B7CE;
+  --text-light: #8494AB;
+  --border: #24344F;
+  --border-light: #1A2740;
+  --success: #57A0DC;
+  --success-light: #16324A;
+  --success-soft: #14322B;
+  --success-line: #2F7F5E;
+  --warning-soft: #3A2E14;
+  --warning-line: #7F5C14;
+  --ink-1: #E2E8F0;
+  --ink-2: #CBD5E1;
+  --ink-3: #A9B7CE;
+  --ink-4: #8494AB;
+  --surface-1: #16233B;
+  --surface-2: #101B30;
+  --line-1: #24344F;
+  --line-2: #1A2740;
+  --accent: #5B9AE5;
+  --accent-soft: #1E3A5F;
+  --accent-softer: #14283F;
+  --accent-line: #3E5F8A;
+  --accent-shadow: rgba(91, 154, 229, 0.35);
+  --danger-soft: #2A1518;
+  --danger-softer: #2A1518;
+  --danger-line: #7F2D28;
+  --danger-shadow: rgba(239, 68, 68, 0.35);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px -4px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 12px 30px -8px rgba(0, 0, 0, 0.55);
+}

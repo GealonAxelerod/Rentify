@@ -1,0 +1,81 @@
+.extend-rental-modal .rentify-modal-body { padding: 18px 22px 22px; }
+.extend-rental-steps {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--accent-line);
+}
+.extend-rental-body { min-width: 0; }
+.extend-rental-calendar-panel {
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.extend-rental-calendar-panel h4 { color: var(--accent); }
+.extend-rental-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 10px; }
+.extend-rental-date-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  padding: 11px 13px;
+  border: 1.5px solid var(--accent-line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.extend-rental-date-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-softer); }
+.extend-rental-date-field > span { color: var(--ink-4); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.extend-rental-date-field input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: var(--ink-1);
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+}
+.extend-rental-open-calendar,
+.extend-rental-calendar-done {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-bottom: 14px;
+  padding: 0 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: 9px;
+  color: var(--accent);
+  background: var(--accent-softer);
+  font-size: 12px;
+  font-weight: 700;
+}
+.extend-rental-open-calendar:hover,
+.extend-rental-calendar-done:hover { background: var(--accent-soft); }
+.extend-rental-calendar-panel .extend-rental-calendar-close:disabled { cursor: not-allowed; opacity: .4; }
+.extend-rental-calendar-done { width: 100%; margin: 14px 0 0; }
+.extend-rental-error { margin: 0 0 12px; color: var(--danger); font-size: 12px; line-height: 1.5; }
+.extend-rental-payment-note { margin: 10px 0 0; color: var(--ink-3); font-size: 12px; text-align: center; }
+.extend-rental-calendar-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--accent-line);
+  border-radius: 9px;
+  color: var(--accent);
+  background: var(--accent-softer);
+}
+.extend-rental-calendar-close:hover { background: var(--accent-soft); }
+.extend-rental-modal .btn-outline,
+.extend-rental-modal .btn-primary { min-height: 42px; border-radius: 10px; }
+
+@media (max-width: 480px) {
+  .extend-rental-modal .rentify-modal-body { padding: 14px; }
+  .extend-rental-steps { margin-bottom: 14px; }
+  .extend-rental-calendar-panel { padding: 12px; }
+  .extend-rental-date-fields { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+}

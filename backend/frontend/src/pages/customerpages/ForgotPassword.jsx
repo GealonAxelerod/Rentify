@@ -1,0 +1,70 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Mail } from 'lucide-react'
+import AuthLayout from '../../components/AuthLayout'
+import { apiFetch, isDemoMode } from '../../lib/api'
+
+export default function ForgotPassword() {
+  const [email, setEmail] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const submit = async (event) => {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    setIsSubmitting(true)
+    try {
+      const response = await apiFetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Unable to request a password reset.')
+      setMessage(data.message)
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to request a password reset. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <AuthLayout
+      title="Reset your password"
+      description="Enter the email address on your account and we’ll send a reset link if it matches."
+      footer={<>Remembered your password? <Link to="/login">Sign in</Link></>}
+    >
+      <form className="auth-form" onSubmit={submit}>
+        <div className="auth-field">
+          <label htmlFor="recovery-email">Email address</label>
+          <div className="auth-input-wrap">
+            <Mail aria-hidden="true" />
+            <input
+              className="auth-input"
+              id="recovery-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </div>
+        </div>
+        {error && <div className="auth-error" role="alert">{error}</div>}
+        {message && (
+          <div className="auth-success" role="status">
+            {message}
+            {isDemoMode && <><br /><Link to="/reset-password?token=demo">Preview the reset form</Link></>}
+          </div>
+        )}
+        <button className="auth-submit" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Sending…' : 'Send reset link'}
+        </button>
+      </form>
+    </AuthLayout>
+  )
+}

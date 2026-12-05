@@ -1,0 +1,369 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, CheckCheck, CircleUserRound, Paperclip, Send, X } from 'lucide-react';
+import { apiFetch, isDemoMode } from '../../lib/api';
+import { useApp } from '../../contexts/AppContext';
+import useDraggablePanel from '../../hooks/useDraggablePanel';
+import './Messages.css';
+
+const OWNER_NAME = 'Rentify Owner';
+const REFRESH_INTERVAL = 5000;
+
+function formatTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function formatPreview(conversation) {
+  return conversation?.lastMessage || 'Start a conversation';
+}
+
+async function readResponse(response, fallback) {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || data.detail || data.title || fallback);
+  return data;
+}
+
+export default function Messages({ isOpen, onClose }) {
+  const { user, refreshUnreadMessageCount, messageError } = useApp();
+  const isOwner = user?.role === 'Owner';
+  const {
+    panelRef,
+    positionStyle,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handlePointerCancel,
+  } = useDraggablePanel({
+    storageKey: 'rentify_messages_panel_position',
+    isOpen,
+  });
+  const [conversations, setConversations] = useState([]);
+  const [activeConversationId, setActiveConversationId] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [messageText, setMessageText] = useState('');
+  const [attachment, setAttachment] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState('');
+  const threadRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const inboxLoadingRef = useRef(false);
+  const activeConversationIdRef = useRef(null);
+  const activeConversation = conversations.find(item => item.id === activeConversationId) || null;
+
+  useEffect(() => {
+    activeConversationIdRef.current = activeConversationId;
+  }, [activeConversationId]);
+
+  const loadThread = useCallback(async (conversationId) => {
+    const response = await apiFetch(`/api/messages/${conversationId}`);
+    const data = await readResponse(response, 'Unable to load your conversation.');
+    if (!Array.isArray(data.messages)) {
+      throw new Error('The conversation response is invalid.');
+    }
+
+    if (data.conversation) {
+      setConversations(previous => previous.map(item =>
+        item.id === conversationId ? data.conversation : item,
+      ));
+    }
+    setMessages(data.messages);
+    await refreshUnreadMessageCount();
+  }, [refreshUnreadMessageCount]);
+
+  const loadInbox = useCallback(async (showLoading = false) => {
+    if (isDemoMode) {
+      setError('Real Owner messages require the connected messaging service. Set VITE_DEMO_MODE=false and sign in to your account.');
+      setIsLoading(false);
+      return;
+    }
+    if (inboxLoadingRef.current) return;
+
+    inboxLoadingRef.current = true;
+    if (showLoading) setIsLoading(true);
+    try {
+      let response = await apiFetch('/api/messages');
+      let data = await readResponse(response, 'Unable to load your conversation.');
+      if (!Array.isArray(data.conversations)) {
+        throw new Error('Your inbox response is invalid.');
+      }
+
+      if (!isOwner && data.conversations.length === 0) {
+        response = await apiFetch('/api/messages/conversations', { method: 'POST' });
+        await readResponse(response, 'Unable to start your Owner conversation.');
+        response = await apiFetch('/api/messages');
+        data = await readResponse(response, 'Unable to load your conversation.');
+      }
+
+      if (!Array.isArray(data.conversations) || (!isOwner && data.conversations.length > 1)) {
+        throw new Error('Your inbox response did not contain exactly one Owner conversation.');
+      }
+
+      const nextConversation = data.conversations.find(
+        item => item.id === activeConversationIdRef.current,
+      ) || data.conversations[0] || null;
+      setConversations(data.conversations);
+      setActiveConversationId(nextConversation?.id ?? null);
+      if (nextConversation) {
+        await loadThread(nextConversation.id);
+      } else {
+        setMessages([]);
+      }
+      setError('');
+    } catch (loadError) {
+      setError(loadError.message || 'Unable to load your conversation.');
+      console.error('Unable to load Owner-Customer messages:', loadError);
+    } finally {
+      inboxLoadingRef.current = false;
+      if (showLoading) setIsLoading(false);
+    }
+  }, [isOwner, loadThread]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    loadInbox(true);
+    if (isDemoMode) return undefined;
+
+    const timer = window.setInterval(() => loadInbox(false), REFRESH_INTERVAL);
+    const handleFocus = () => loadInbox(false);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [isOpen, loadInbox]);
+
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (thread) thread.scrollTop = thread.scrollHeight;
+  }, [messages]);
+
+  const selectConversation = async (item) => {
+    setActiveConversationId(item.id);
+    setIsLoading(true);
+    setError('');
+    try {
+      await loadThread(item.id);
+    } catch (loadError) {
+      setError(loadError.message || 'Unable to load your conversation.');
+      console.error('Unable to load Owner-Customer messages:', loadError);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const sendMessage = async (event) => {
+    event.preventDefault();
+    const text = messageText.trim();
+    if (!activeConversation || (!text && !attachment) || isSending) return;
+
+    setIsSending(true);
+    setError('');
+    try {
+      const body = new FormData();
+      body.append('text', text);
+      if (attachment) body.append('attachment', attachment);
+
+      const response = await apiFetch(`/api/messages/${activeConversation.id}`, {
+        method: 'POST',
+        body,
+      });
+      await readResponse(response, 'Unable to send your message.');
+      setMessageText('');
+      setAttachment(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      await loadInbox(false);
+    } catch (sendError) {
+      setError(sendError.message || 'Unable to send your message.');
+      console.error('Unable to send Owner-Customer message:', sendError);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const ownerOnline = activeConversation?.ownerOnline === true;
+  const conversationTitle = activeConversation
+    ? (isOwner ? activeConversation.otherParticipantName : OWNER_NAME)
+    : (isOwner ? 'Select a conversation' : OWNER_NAME);
+
+  return isOpen ? (
+    <section
+      id="messages-floating-panel"
+      className="messages-floating-panel"
+      ref={panelRef}
+      style={positionStyle}
+      role="dialog"
+      aria-modal="false"
+      aria-label="Messages"
+    >
+      <header
+        className="messages-panel-header"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+      >
+        <h1>Messages</h1>
+        <button type="button" onClick={onClose} aria-label="Close messages">
+          <X size={19} />
+        </button>
+      </header>
+      <div className="messages-workspace">
+        {isOwner && <aside className="messages-inbox" aria-label="Conversations">
+          {conversations.map((item) => {
+            const unreadCount = Number.isInteger(item.unreadCount) ? item.unreadCount : 0;
+            const itemOnline = item.ownerOnline === true;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="messages-conversation-card"
+                aria-current={item.id === activeConversation?.id ? 'true' : undefined}
+                onClick={() => selectConversation(item)}
+              >
+                <span className="messages-owner-avatar" aria-hidden="true">
+                  <CircleUserRound />
+                  <span className={`messages-presence-dot${itemOnline ? ' is-online' : ''}`} />
+                </span>
+                <span className="messages-conversation-details">
+                  <span className="messages-conversation-topline">
+                    <span className="messages-conversation-name">
+                      {isOwner ? item.otherParticipantName : OWNER_NAME}
+                    </span>
+                    <span className="messages-timestamp">{formatTime(item.lastMessageAt)}</span>
+                  </span>
+                  <span className="messages-conversation-topline">
+                    <span className="messages-preview">{formatPreview(item)}</span>
+                    {unreadCount > 0 && (
+                      <span className="messages-unread" aria-label={`${unreadCount} unread messages`}>
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+          {isOwner && conversations.length === 0 && !isLoading && !error && (
+            <p className="messages-empty-inbox">Customer conversations will appear here.</p>
+          )}
+        </aside>}
+
+        <section className="messages-chat" aria-label={`Conversation with ${conversationTitle}`}>
+          <header className="messages-chat-header">
+            <span className="messages-owner-avatar" aria-hidden="true">
+              <CircleUserRound />
+              <span className={`messages-presence-dot${ownerOnline ? ' is-online' : ''}`} />
+            </span>
+            <div>
+              <h2 className="messages-chat-title">{conversationTitle}</h2>
+              <p className={`messages-chat-status${ownerOnline ? ' is-online' : ''}`}>
+                {activeConversation ? (ownerOnline ? 'Online' : 'Offline') : 'No active conversation'}
+              </p>
+            </div>
+          </header>
+
+          <div className="messages-thread" ref={threadRef} aria-live="polite">
+            {isLoading ? (
+              <div className="messages-empty" role="status">Loading your conversation…</div>
+            ) : messages.length === 0 ? (
+              <div className="messages-empty">
+                <CircleUserRound size={32} aria-hidden="true" />
+                <strong>
+                  {activeConversation
+                    ? 'No messages yet'
+                    : isOwner
+                      ? 'No customer conversations yet'
+                      : 'Your Owner conversation is not available'}
+                </strong>
+                <span>
+                  {activeConversation
+                    ? 'Send a message to start the conversation.'
+                    : isOwner
+                      ? 'New customer messages will appear in this inbox.'
+                      : 'The canonical Owner account must be configured before messaging is available.'}
+                </span>
+              </div>
+            ) : (
+              messages.map((message) => {
+                const isCustomerMessage = isOwner ? !message.isMine : message.isMine;
+                return (
+                  <div
+                    key={message.id}
+                    className={`messages-bubble-row${isCustomerMessage ? ' is-customer' : ''}`}
+                  >
+                    <article className="messages-bubble">
+                      {message.text && <p className="messages-bubble-text">{message.text}</p>}
+                      {message.attachmentUrl && (
+                        <a
+                          className="messages-attachment-link"
+                          href={message.attachmentUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {message.attachmentName || 'View attachment'}
+                        </a>
+                      )}
+                      <div className="messages-message-meta">
+                        <time dateTime={message.sentAt}>{formatTime(message.sentAt)}</time>
+                        {message.isMine && (
+                          <span aria-label={message.isRead ? 'Read' : 'Sent'}>
+                            {message.isRead ? <CheckCheck size={13} /> : <Check size={13} />}
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {(error || messageError) && (
+            <p className="messages-error" role="alert">{error || messageError}</p>
+          )}
+
+          <form className="messages-composer" onSubmit={sendMessage}>
+            <input
+              ref={fileInputRef}
+              className="messages-file-input"
+              type="file"
+              accept="image/png,image/jpeg,application/pdf"
+              onChange={(event) => setAttachment(event.target.files?.[0] || null)}
+              aria-label="Choose an attachment"
+            />
+            <button
+              className="messages-attachment-button"
+              type="button"
+              aria-label="Attach a file"
+              disabled={!activeConversation || isSending}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Paperclip size={18} />
+            </button>
+            <input
+              className="messages-composer-input"
+              value={messageText}
+              onChange={(event) => setMessageText(event.target.value)}
+              placeholder={attachment ? attachment.name : 'Write a message…'}
+              aria-label="Write a message"
+              maxLength={4000}
+              disabled={!activeConversation || isSending}
+            />
+            <button
+              className="messages-send-button"
+              type="submit"
+              aria-label="Send message"
+              disabled={!activeConversation || isSending || (!messageText.trim() && !attachment)}
+            >
+              <Send size={17} />
+            </button>
+          </form>
+        </section>
+      </div>
+    </section>
+  ) : null;
+}

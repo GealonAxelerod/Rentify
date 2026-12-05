@@ -1,0 +1,42 @@
+.rentify-tooltip {
+  position: fixed;
+  z-index: 9999;
+  max-width: min(240px, calc(100vw - 16px));
+  min-width: 40px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--ink-1);
+  color: var(--surface);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.rentify-tooltip[data-placement="top"] {
+  transform: translate(-50%, -100%);
+}
+
+.rentify-tooltip[data-placement="bottom"] {
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rentify-tooltip {
+    animation: rentify-tooltip-enter 100ms ease-out;
+  }
+}
+
+@keyframes rentify-tooltip-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

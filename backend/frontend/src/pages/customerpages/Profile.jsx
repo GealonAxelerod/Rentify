@@ -1,0 +1,297 @@
+import { useRef, useState, useMemo, useEffect } from 'react';
+import { Camera, User, Mail, MapPin, Calendar, CalendarDays, Edit2, Shield, Bell, LogOut, Trash2, Check, Heart, ChevronRight, Settings, IdCard } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../../contexts/AppContext';
+import BackButton from '../../components/BackButton';
+import './Profile.css';
+
+export default function Profile() {
+  const navigate = useNavigate();
+  const { logout, user, updateUser, rentals, favorites } = useApp();
+  const fileInputRef = useRef(null);
+  const logoutCancelRef = useRef(null);
+  const logoutModalRef = useRef(null);
+  const [editMode, setEditMode] = useState(false);
+  const [logoutConfirmationOpen, setLogoutConfirmationOpen] = useState(false);
+  const [profile, setProfile] = useState({
+    name: user?.name || 'John Mitchell',
+    email: user?.email || 'john.mitchell@email.com',
+    phone: user?.phone || '+1 (555) 123-4567',
+    location: user?.location || 'San Francisco, CA',
+    joined: 'January 2024',
+  });
+  const [profileImage, setProfileImage] = useState(user?.profileImage || '');
+
+  const handlePhotoChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const canvas = document.createElement('canvas');
+        const size = 256;
+        canvas.width = size;
+        canvas.height = size;
+        const scale = Math.max(size / image.width, size / image.height);
+        const width = image.width * scale;
+        const height = image.height * scale;
+        const context = canvas.getContext('2d');
+        context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
+        const resized = canvas.toDataURL('image/jpeg', 0.88);
+        setProfileImage(resized);
+        updateUser({ profileImage: resized });
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const toggleEdit = () => {
+    if (editMode) updateUser(profile);
+    setEditMode(!editMode);
+  };
+
+  const initials = (profile.name || 'R')
+    .split(' ')
+    .filter(Boolean)
+    .map(part => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  useEffect(() => {
+    if (!logoutConfirmationOpen) return undefined;
+
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    logoutCancelRef.current?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setLogoutConfirmationOpen(false);
+        return;
+      }
+
+      if (event.key === 'Tab') {
+        const focusableElements = logoutModalRef.current?.querySelectorAll('button:not(:disabled)');
+        if (!focusableElements?.length) return;
+
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+        if (event.shiftKey && document.activeElement === firstElement) {
+          event.preventDefault();
+          lastElement.focus();
+        } else if (!event.shiftKey && document.activeElement === lastElement) {
+          event.preventDefault();
+          firstElement.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, [logoutConfirmationOpen]);
+
+  // Compute stats from rentals and favorites
+  const stats = useMemo(() => {
+    const userRentals = rentals.filter(r => r.ownerId === user?.id || r.userId === user?.id);
+    const rentalsCount = userRentals.length;
+    const favoritesCount = favorites?.size ?? 0;
+    return { rentalsCount, favoritesCount };
+  }, [rentals, user?.id, favorites]);
+
+  return (
+    <div className="page profile-page">
+      <header className="home-section profile-header">
+        <div className="search-title-row profile-title-row">
+          <BackButton label="Back to previous page" />
+          <h1>Profile</h1>
+        </div>
+      </header>
+
+      {/* Avatar Section */}
+      <section className="profile-banner" aria-label="Profile summary">
+        <div className="profile-avatar">
+          {profileImage ? (
+            <img src={profileImage} alt={profile.name} />
+          ) : (
+            <div className="profile-avatar-initials">{initials}</div>
+          )}
+          <button
+            type="button"
+            className="profile-photo-button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Change profile photo"
+          >
+            <Camera size={15} aria-hidden="true" />
+          </button>
+          <input ref={fileInputRef} className="profile-photo-input" type="file" accept="image/*" onChange={handlePhotoChange} />
+        </div>
+        <h2 className="profile-banner-name">{profile.name}</h2>
+        <p className="profile-banner-email">{profile.email}</p>
+      </section>
+
+      {/* Stats */}
+      <div className="profile-stats" aria-label="Rental and favorite totals">
+        {[
+          { label: 'Rentals', value: stats.rentalsCount.toString(), icon: CalendarDays },
+          { label: 'Favorites', value: stats.favoritesCount.toString(), icon: Heart },
+        ].map(stat => (
+          <article className="profile-stat-card" key={stat.label}>
+            <div className="profile-stat-content">
+              <span className="profile-stat-icon"><stat.icon size={20} aria-hidden="true" /></span>
+              <div className="profile-stat-copy">
+                <strong>{stat.value}</strong>
+                <span className="profile-stat-label">{stat.label}</span>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {/* Info Fields */}
+      <section className="profile-card" aria-labelledby="profile-info-heading">
+        <div className="profile-section-heading">
+          <span className="profile-section-icon"><IdCard size={18} aria-hidden="true" /></span>
+          <h2 id="profile-info-heading">Account information</h2>
+          {editMode && (
+            <button className="profile-info-save" type="button" onClick={toggleEdit}>
+              <Check size={15} aria-hidden="true" /> Save
+            </button>
+          )}
+        </div>
+        <div className="profile-info-list">
+          {[
+            { icon: User, label: 'Name', key: 'name' },
+            { icon: Mail, label: 'Email', key: 'email' },
+            { icon: MapPin, label: 'Location', key: 'location' },
+            { icon: Calendar, label: 'Member since', key: 'joined', readonly: true },
+          ].map(({ icon: Icon, label, key, readonly }) => (
+            <div className="profile-info-row" key={key}>
+              <span className="profile-row-icon"><Icon size={18} aria-hidden="true" /></span>
+              <div className="profile-info-copy">
+                <span className="profile-info-label">{label}</span>
+              {editMode && !readonly ? (
+                <input
+                  value={profile[key]}
+                  onChange={e => setProfile(prev => ({ ...prev, [key]: e.target.value }))}
+                  className="input-field profile-info-input"
+                  aria-label={label}
+                />
+              ) : (
+                <span className="profile-info-value">{profile[key]}</span>
+              )}
+              </div>
+              {!editMode && !readonly && (
+                <button
+                  type="button"
+                  className="profile-row-edit"
+                  onClick={() => setEditMode(true)}
+                  aria-label={`Edit ${label}`}
+                >
+                  <Edit2 size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Settings Links */}
+      <section className="profile-card" aria-labelledby="profile-settings-heading">
+        <div className="profile-section-heading">
+          <span className="profile-section-icon"><Settings size={18} aria-hidden="true" /></span>
+          <h2 id="profile-settings-heading">Settings</h2>
+        </div>
+        {[
+          { icon: Shield, label: 'Account Settings', path: '/account-settings' },
+          { icon: Bell, label: 'Notifications', path: '/notifications-settings' },
+        ].map(({ icon: Icon, label, path }) => (
+          <button className="profile-nav-row" key={label} onClick={() => navigate(path)} type="button">
+            <span className="profile-row-icon"><Icon size={18} aria-hidden="true" /></span>
+            <span className="profile-nav-label">{label}</span>
+            <ChevronRight className="profile-nav-chevron" size={18} aria-hidden="true" />
+          </button>
+        ))}
+      </section>
+
+      {/* Danger Zone */}
+      <section className="profile-danger-card" aria-labelledby="profile-danger-heading">
+        <h2 id="profile-danger-heading">Danger zone</h2>
+        <button className="profile-danger-row profile-delete-row" onClick={() => navigate('/delete-account')} type="button">
+          <span className="profile-row-icon"><Trash2 size={18} aria-hidden="true" /></span>
+          <span>Delete Account</span>
+          <ChevronRight className="profile-nav-chevron" size={18} aria-hidden="true" />
+        </button>
+        <button
+          className="profile-danger-row profile-logout-row"
+          onClick={() => setLogoutConfirmationOpen(true)}
+          type="button"
+        >
+          <span className="profile-row-icon"><LogOut size={18} aria-hidden="true" /></span>
+          <span>Log Out</span>
+          <ChevronRight className="profile-nav-chevron" size={18} aria-hidden="true" />
+        </button>
+      </section>
+
+      {logoutConfirmationOpen && (
+        <div
+          className="profile-logout-overlay"
+          role="presentation"
+          onClick={() => setLogoutConfirmationOpen(false)}
+        >
+          <section
+            ref={logoutModalRef}
+            className="profile-logout-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-logout-title"
+            aria-describedby="profile-logout-description"
+            onClick={event => event.stopPropagation()}
+          >
+            <button
+              className="profile-logout-close"
+              type="button"
+              aria-label="Close logout confirmation"
+              onClick={() => setLogoutConfirmationOpen(false)}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+            <span className="profile-logout-icon" aria-hidden="true">
+              <LogOut size={23} />
+            </span>
+            <h2 id="profile-logout-title">Are you sure you want to log out?</h2>
+            <p id="profile-logout-description">
+              You will need to log in again to access your account.
+            </p>
+            <div className="profile-logout-actions">
+              <button
+                ref={logoutCancelRef}
+                className="profile-logout-cancel"
+                type="button"
+                onClick={() => setLogoutConfirmationOpen(false)}
+              >
+                Cancel
+              </button>
+              <button className="profile-logout-confirm" type="button" onClick={handleLogout}>
+                Yes, Log Out
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
