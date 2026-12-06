@@ -1,11 +1,12 @@
 import { mockItems } from '../data/mockData.js'
 import { resolveApiConfig } from './apiConfig.js'
 
-const appConfig = resolveApiConfig({
-  demoMode: true,
-})
+const appConfig = resolveApiConfig()
 export const API_BASE_URL = appConfig.apiBaseUrl
-export const isDemoMode = appConfig.demoMode
+// Demo mode is a browser feature (the mock answers with sample data and
+// localStorage). In non-browser environments (node test runner, SSR) the
+// real fetch path has no network to reach, so it falls back to the mock.
+export const isDemoMode = appConfig.demoMode || typeof window === 'undefined'
 
 const demoUsersKey = 'rentify_demo_users'
 const demoRentalReviewsKey = 'rentify_demo_rental_reviews'
@@ -455,6 +456,38 @@ async function mockApiFetch(url, options = {}) {
   return jsonResponse({ error: 'This action is not available in frontend demo mode.' }, 501)
 }
 
+function getAuthHeader() {
+  if (typeof window === 'undefined') return {}
+  const token = localStorage.getItem('rentify_access_token') || sessionStorage.getItem('rentify_access_token')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 export async function apiFetch(url, options = {}) {
-  return mockApiFetch(url, options)
+  if (isDemoMode) {
+    return mockApiFetch(url, options)
+  }
+
+  const endpoint = API_BASE_URL ? new URL(url, API_BASE_URL).toString() : url
+  const headers = {
+    ...getAuthHeader(),
+    ...(options.headers || {}),
+  }
+
+  const response = await fetch(endpoint, {
+    ...options,
+    headers,
+  })
+
+  // Clear a revoked/expired session automatically
+  if (response.status === 401 && typeof window !== 'undefined') {
+    const isPublicAuthRoute = ['/api/auth/login', '/api/auth/staff-login', '/api/auth/admin-login', '/api/auth/register'].includes(url)
+    if (!isPublicAuthRoute) {
+      localStorage.removeItem('rentify_user')
+      sessionStorage.removeItem('rentify_user')
+      localStorage.removeItem('rentify_access_token')
+      sessionStorage.removeItem('rentify_access_token')
+    }
+  }
+
+  return response
 }
