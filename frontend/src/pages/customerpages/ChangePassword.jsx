@@ -2,15 +2,20 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, KeyRound, ShieldCheck, CheckCircle } from 'lucide-react';
 import SettingsPageHeader from './SettingsPageHeader';
+import { apiFetch } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
+import { useApp } from '../../contexts/AppContext';
 
 export default function ChangePassword() {
   const navigate = useNavigate();
+  const { user } = useApp();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const inputStyle = {
     fontSize: 15, borderRadius: 12, padding: '13px 42px 13px 44px', width: '100%',
@@ -18,11 +23,32 @@ export default function ChangePassword() {
     boxSizing: 'border-box', color: 'var(--ink-1)', transition: 'border-color 0.15s',
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     if (!current) { setError('Please enter your current password'); return; }
     if (next.length < 6) { setError('New password must be at least 6 characters'); return; }
     if (next !== confirm) { setError('Passwords do not match'); return; }
-    setSaved(true);
+
+    setError('');
+    setSubmitting(true);
+    try {
+      const response = await apiFetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentPassword: current,
+          newPassword: next,
+        }),
+      });
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response, 'Failed to change password.'));
+      }
+      setSaved(true);
+    } catch (err) {
+      setError(err.message || 'Failed to change password.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (saved) {
@@ -86,7 +112,7 @@ export default function ChangePassword() {
             </div>
           )}
 
-          <button onClick={handleSubmit} className="btn-primary" style={{ width: '100%', borderRadius: 12 }}>Save New Password</button>
+          <button onClick={handleSubmit} className="btn-primary" style={{ width: '100%', borderRadius: 12 }} disabled={submitting}>{submitting ? 'Saving…' : 'Save New Password'}</button>
         </div>
 
         <div style={{ background: 'var(--accent-softer)', borderRadius: 14, padding: 14, display: 'flex', gap: 10, alignItems: 'flex-start' }}>

@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Download, CheckCircle, Loader2, FileText } from 'lucide-react';
+import { apiFetch } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
+import { useApp } from '../../contexts/AppContext';
 
 const datasets = [
   { id: 'profile', label: 'Profile information', desc: 'Name, email, avatar, preferences' },
@@ -12,16 +15,42 @@ const datasets = [
 
 export default function DownloadData() {
   const navigate = useNavigate();
+  const { user } = useApp();
   const [selected, setSelected] = useState(['profile', 'rentals', 'reviews']);
-  const [status, setStatus] = useState('idle'); // idle | preparing | ready
+  const [status, setStatus] = useState('idle'); // idle | preparing | ready | error
+  const [error, setError] = useState('');
 
   const toggle = (id) =>
     setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
 
-  const startDownload = () => {
-    if (status === 'preparing') return;
+  const startDownload = async () => {
+    if (status === 'preparing' || !user) return;
+    setError('');
     setStatus('preparing');
-    setTimeout(() => setStatus('ready'), 1800);
+    try {
+      const response = await apiFetch('/api/user/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ datasets: selected }),
+      });
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response, 'Failed to prepare export.'));
+      }
+      // Backend returns a blob (file download)
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rentify-export-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      setStatus('ready');
+    } catch (err) {
+      setError(err.message || 'Failed to prepare export.');
+      setStatus('error');
+    }
   };
 
   const downloadCount = selected.length;
@@ -80,7 +109,12 @@ export default function DownloadData() {
           })}
         </div>
 
-        {status === 'ready' ? (
+        {status === 'error' ? (
+          <div style={{ background: 'var(--danger-soft)', borderRadius: 14, border: '1px solid var(--danger-line)', padding: 16, marginBottom: 16 }}>
+            <p style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 500 }}>{error}</p>
+            <button onClick={() => setStatus('idle')} style={{ marginTop: 8, padding: '8px 16px', borderRadius: 8, border: '1px solid var(--danger-line)', background: 'var(--surface)', color: 'var(--danger)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+          </div>
+        ) : status === 'ready' ? (
           <div style={{ background: 'var(--success-light)', borderRadius: 14, border: '1px solid var(--success)', padding: 16, marginBottom: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <FileText size={28} color="var(--success)" style={{ flexShrink: 0 }} />

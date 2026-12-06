@@ -2,13 +2,18 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Database, Download, Trash2, CheckCircle, AlertCircle, ChevronRight } from 'lucide-react';
 import SettingsPageHeader from './SettingsPageHeader';
+import { apiFetch } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
+import { useApp } from '../../contexts/AppContext';
 
 export default function DataPermissions() {
   const navigate = useNavigate();
+  const { logout } = useApp();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteTyping, setDeleteTyping] = useState('');
+  const [error, setError] = useState('');
 
   const [permissions, setPermissions] = useState({
     usageAnalytics: true,
@@ -21,20 +26,47 @@ export default function DataPermissions() {
   });
 
   const handleSave = async () => {
+    setError('');
     setSaving(true);
-    await new Promise(r => setTimeout(r, 800));
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    try {
+      const response = await apiFetch('/api/user/data-permissions', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(permissions),
+      });
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response, 'Failed to save preferences.'));
+      }
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      setError(err.message || 'Failed to save preferences.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDeleteAccount = async () => {
     if (deleteTyping !== 'DELETE') return;
+    setError('');
     setSaving(true);
-    await new Promise(r => setTimeout(r, 1500));
-    setSaving(false);
-    setShowDeleteConfirm(false);
-    navigate('/delete-account-success');
+    try {
+      const response = await apiFetch('/api/auth/delete-account', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: 'User requested data deletion from Data Permissions page' }),
+      });
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response, 'Failed to delete account.'));
+      }
+      logout();
+      setShowDeleteConfirm(false);
+      navigate('/delete-account-success');
+    } catch (err) {
+      setError(err.message || 'Failed to delete account.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (

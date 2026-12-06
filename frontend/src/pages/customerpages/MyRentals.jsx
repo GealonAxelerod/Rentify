@@ -34,6 +34,8 @@ export default function MyRentals() {
   const [activeTab, setActiveTab] = useState(location.state?.activeRentalTab || 'active');
   const [confirmCancel, setConfirmCancel] = useState(null);
   const [cancellationReason, setCancellationReason] = useState('');
+  const [cancelError, setCancelError] = useState('');
+  const [cancelling, setCancelling] = useState(false);
   const [receiptRental, setReceiptRental] = useState(null);
   const [statusModalRental, setStatusModalRental] = useState(null);
   const [extendRentalId, setExtendRentalId] = useState(null);
@@ -357,14 +359,39 @@ export default function MyRentals() {
     return match ? match.id : 1;
   };
 
-  const cancelRental = (rental) => {
-    updateRental(rental.id, {
-      status: 'cancelled',
-      cancelledAt: new Date().toISOString(),
-      cancellationReason: cancellationReason.trim() || null,
-    });
-    setConfirmCancel(null);
-    setCancellationReason('');
+  const cancelRental = async (rental) => {
+    setCancelError('');
+    setCancelling(true);
+    try {
+      const response = await apiFetch(`/api/rentals/${rental.id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: cancellationReason.trim() || null }),
+      });
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response, 'Failed to cancel rental.'));
+      }
+      const updatedRental = await response.json();
+      // Update local state with the backend response
+      updateRental(rental.id, {
+        status: 'cancelled',
+        cancelledAt: updatedRental.cancelledAt || new Date().toISOString(),
+        cancellationReason: cancellationReason.trim() || null,
+        ...updatedRental,
+      });
+      setConfirmCancel(null);
+      setCancellationReason('');
+      setCancelError('');
+      addNotification({
+        type: 'rental_cancelled',
+        title: 'Rental Cancelled',
+        message: `Your rental for ${rental.item} has been cancelled.`,
+      });
+    } catch (err) {
+      setCancelError(err.message || 'Failed to cancel rental.');
+    } finally {
+      setCancelling(false);
+    }
   };
 
   const formatCancellationDate = (value) => {
@@ -860,29 +887,34 @@ export default function MyRentals() {
               <span>Reason for cancellation <span>(optional)</span></span>
               <textarea
                 value={cancellationReason}
-                onChange={event => setCancellationReason(event.target.value)}
+                onChange={event => { setCancellationReason(event.target.value); setCancelError(''); }}
                 maxLength={300}
-                placeholder="Share a reason, if you’d like."
+                placeholder="Share a reason, if you'd like."
                 rows={3}
               />
             </label>
+            {cancelError && (
+              <div style={{ background: 'var(--danger-soft)', border: '1px solid var(--danger-line)', borderRadius: 8, padding: '8px 12px', marginBottom: 12 }}>
+                <p style={{ fontSize: 12, color: 'var(--danger)', fontWeight: 500 }}>{cancelError}</p>
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={dismissCancelConfirmation} style={{
+              <button onClick={dismissCancelConfirmation} disabled={cancelling} style={{
                 flex: 1, padding: '10px', borderRadius: 10, fontSize: 13, fontWeight: 600,
                 border: '1.5px solid var(--line-1)', background: 'var(--surface)', color: 'var(--ink-1)',
-                transition: 'all 0.15s',
+                transition: 'all 0.15s', opacity: cancelling ? 0.6 : 1, cursor: cancelling ? 'not-allowed' : 'pointer',
               }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-line)'; e.currentTarget.style.background = 'var(--surface-2)'; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = ''; e.currentTarget.style.background = ''; }}
+              onMouseEnter={e => { if (!cancelling) { e.currentTarget.style.borderColor = 'var(--accent-line)'; e.currentTarget.style.background = 'var(--surface-2)'; }}}
+              onMouseLeave={e => { if (!cancelling) { e.currentTarget.style.borderColor = ''; e.currentTarget.style.background = ''; }}}
               >Keep rental</button>
-              <button onClick={() => cancelRental(confirmCancel)} style={{
+              <button onClick={() => cancelRental(confirmCancel)} disabled={cancelling} style={{
                 flex: 1, padding: '10px', borderRadius: 10, fontSize: 13, fontWeight: 700,
                 border: 'none', background: 'var(--danger)', color: 'white',
-                transition: 'all 0.15s',
+                transition: 'all 0.15s', opacity: cancelling ? 0.7 : 1, cursor: cancelling ? 'not-allowed' : 'pointer',
               }}
-              onMouseEnter={e => { e.currentTarget.style.boxShadow = 'var(--danger-shadow)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-              onMouseLeave={e => { e.currentTarget.style.boxShadow = ''; e.currentTarget.style.transform = ''; }}
-              >Cancel rental</button>
+              onMouseEnter={e => { if (!cancelling) { e.currentTarget.style.boxShadow = 'var(--danger-shadow)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}}
+              onMouseLeave={e => { if (!cancelling) { e.currentTarget.style.boxShadow = ''; e.currentTarget.style.transform = ''; }}}
+              >{cancelling ? 'Cancelling...' : 'Cancel rental'}</button>
             </div>
           </div>
         </div>
@@ -901,7 +933,7 @@ export default function MyRentals() {
               : 'Your extension has been approved.')
             : 'Your original rental continues while the admin reviews this extension request.'
           : isSubmitted
-          ? 'Rental teams typically complete review within 1 business day. You’ll be notified once it’s approved.'
+          ? "Rental teams typically complete review within 1 business day. You'll be notified once it's approved."
           : 'Our team is verifying availability and preparing the item for pickup. Expect an update within 1 business day.';
         return (
           <RentifyModal

@@ -1,20 +1,45 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, XCircle, User } from 'lucide-react';
+import { AlertTriangle, XCircle, User, Loader2 } from 'lucide-react';
 import SettingsPageHeader from './SettingsPageHeader';
+import { apiFetch } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
+import { useApp } from '../../contexts/AppContext';
 
 export default function DeleteAccount() {
   const navigate = useNavigate();
+  const { logout } = useApp();
   const [reason, setReason] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
-  const handleSubmit = () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     if (!confirmed) {
       setError('You must confirm that you understand this action is permanent.');
       return;
     }
-    navigate('/delete-account-success');
+
+    setError('');
+    setDeleting(true);
+    try {
+      const response = await apiFetch('/api/auth/delete-account', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason.trim() || undefined }),
+      });
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response, 'Failed to delete account.'));
+      }
+      // Account deleted, logout and redirect
+      logout();
+      navigate('/delete-account-success');
+    } catch (err) {
+      setError(err.message || 'Failed to delete account.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -91,17 +116,19 @@ export default function DeleteAccount() {
 
         <button
           onClick={handleSubmit}
+          disabled={deleting}
           style={{
             width: '100%', padding: 15, borderRadius: 14, border: 'none',
             background: confirmed ? 'var(--danger)' : 'var(--danger-soft)', color: confirmed ? 'white' : 'var(--danger)',
-            fontSize: 15, fontWeight: 700, cursor: confirmed ? 'pointer' : 'not-allowed',
-            opacity: confirmed ? 1 : 0.6, transition: 'all 0.15s',
+            fontSize: 15, fontWeight: 700, cursor: confirmed && !deleting ? 'pointer' : 'not-allowed',
+            opacity: confirmed && !deleting ? 1 : 0.6, transition: 'all 0.15s',
           }}
-          onMouseEnter={e => { if (confirmed) e.currentTarget.style.opacity = '0.9'; }}
-          onMouseLeave={e => { e.currentTarget.style.opacity = confirmed ? '1' : '0.6'; }}
+          onMouseEnter={e => { if (confirmed && !deleting) e.currentTarget.style.opacity = '0.9'; }}
+          onMouseLeave={e => { e.currentTarget.style.opacity = confirmed && !deleting ? '1' : '0.6'; }}
         >
-          Delete my account
+          {deleting ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite', marginRight: 8 }} /> Deleting…</> : 'Delete my account'}
         </button>
+        <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
 
         <button onClick={() => navigate('/account-settings')} style={{
           width: '100%', marginTop: 10, padding: 15, borderRadius: 14,
