@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from 'react'
+import { apiFetch } from '../lib/api'
 
 const AdminContext = createContext(null)
 
@@ -30,18 +31,22 @@ export function AdminProvider({ children }) {
   }
 
   const adminLogin = async ({ email, password }) => {
-    const cleanEmail = (email || '').trim()
-    if (!cleanEmail || !password) {
-      throw new Error('Email and password are required')
+    const response = await apiFetch('/api/auth/admin-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    let data = {};
+    try { data = await response.json(); } catch { /* empty body */ }
+
+    if (!response.ok) throw new Error(data.error || data.message || 'Unauthorized');
+
+    const adminUser = data.Admin ?? data.admin;
+    if (!adminUser || adminUser.role !== 'admin') {
+      throw new Error('Access denied: not an admin');
     }
 
-    void password
-    signAdminIn({
-      id: Date.now(),
-      name: cleanEmail.split('@')[0].replace(/[._-]+/g, ' '),
-      email: cleanEmail,
-      role: 'admin',
-    })
+    signAdminIn(adminUser);
   }
 
   const adminLogout = () => {
@@ -51,7 +56,7 @@ export function AdminProvider({ children }) {
 
   return (
     <AdminContext.Provider
-      value={{ admin, isAdmin: Boolean(admin), adminLogin, adminLogout }}
+      value={{ admin, isAdmin: Boolean(admin && admin.role === 'admin'), adminLogin, adminLogout }}
     >
       {children}
     </AdminContext.Provider>
