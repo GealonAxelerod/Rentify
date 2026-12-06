@@ -356,7 +356,7 @@ export default function MyRentals() {
   const getItemId = (rental) => {
     if (rental.itemId) return rental.itemId;
     const match = items.find(i => i.title.toLowerCase() === (rental.item || '').toLowerCase());
-    return match ? match.id : 1;
+    return match ? match.id : null;
   };
 
   const cancelRental = async (rental) => {
@@ -408,7 +408,8 @@ export default function MyRentals() {
 
   const daysBetween = (rental) => {
     if (rental.dayCount) return rental.dayCount;
-    const item = items.find(i => i.id === getItemId(rental));
+    const itemId = getItemId(rental);
+    const item = itemId != null ? items.find(i => i.id === itemId) : null;
     if (!item || !rental._start || !rental._end) return null;
     return Math.max(1, Math.round((new Date(rental._end) - new Date(rental._start)) / 86400000));
   };
@@ -641,7 +642,7 @@ export default function MyRentals() {
                             <Eye size={14} /> View Extension
                           </button>
                         )}
-                        {!rental.isExtensionRequest && (rental.status === 'submitted' || rental.status === 'under_review' || rental.status === 'ready' || rental.status === 'active') && (
+                        {!rental.isExtensionRequest && (rental.status === 'submitted' || rental.status === 'under_review' || rental.status === 'ready' || rental.status === 'active') && getItemId(rental) != null && (
                           <button
                             onClick={() => navigate(`/item/${getItemId(rental)}`)}
                             className="my-rental-action"
