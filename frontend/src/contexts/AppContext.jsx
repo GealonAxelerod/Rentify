@@ -18,6 +18,24 @@ const parseStoredUser = (saved) => {
   }
 };
 
+// Returns true when the stored JWT is present and not yet expired.
+// A missing or unparseable expiry is treated as expired so the user is
+// asked to sign in again rather than sending a token the backend will reject.
+const isTokenValid = () => {
+  const expiry = localStorage.getItem('rentify_token_expiry') || sessionStorage.getItem('rentify_token_expiry');
+  if (!expiry) return false;
+  return new Date(expiry) > new Date();
+};
+
+const clearAuthStorage = () => {
+  localStorage.removeItem('rentify_user');
+  sessionStorage.removeItem('rentify_user');
+  localStorage.removeItem('rentify_access_token');
+  sessionStorage.removeItem('rentify_access_token');
+  localStorage.removeItem('rentify_token_expiry');
+  sessionStorage.removeItem('rentify_token_expiry');
+};
+
 const readLoginLog = () => {
   try {
     const saved = localStorage.getItem('rentify_login_log');
@@ -83,8 +101,8 @@ const readStoredCart = () => {
 };
 
 export function AppProvider({ children }) {
-  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getStoredUser()));
-  const [user, setUser] = useState(() => parseStoredUser(getStoredUser()));
+  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getStoredUser()) && isTokenValid());
+  const [user, setUser] = useState(() => isTokenValid() ? parseStoredUser(getStoredUser()) : null);
   const [favorites, setFavorites] = useState(readStoredFavorites);
   const [rentals, setRentals] = useState(() => [
     ...(isDemoMode
@@ -143,15 +161,19 @@ export function AppProvider({ children }) {
     // Backend returns PascalCase { User, Token, ExpiresAt }; fall back to camelCase for demo mode
     const resolvedUser = data.User ?? data.user;
     const resolvedToken = data.Token ?? data.token;
+    const resolvedExpiry = data.ExpiresAt ?? data.expiresAt;
     setUser(resolvedUser);
     setIsLoggedIn(true);
     localStorage.removeItem('rentify_user');
     sessionStorage.removeItem('rentify_user');
     (remember ? localStorage : sessionStorage).setItem('rentify_user', JSON.stringify(resolvedUser));
 
-    // Store JWT for authenticated requests
+    // Store JWT and its expiry for authenticated requests and stale-session detection
     if (resolvedToken) {
       (remember ? localStorage : sessionStorage).setItem('rentify_access_token', resolvedToken);
+    }
+    if (resolvedExpiry) {
+      (remember ? localStorage : sessionStorage).setItem('rentify_token_expiry', resolvedExpiry);
     }
     // Record last login time
     upsertLoginLog(resolvedUser?.email, 'lastLogin', new Date().toISOString());
@@ -175,8 +197,13 @@ export function AppProvider({ children }) {
     localStorage.removeItem('rentify_user');
     sessionStorage.removeItem('rentify_user');
     (remember ? localStorage : sessionStorage).setItem('rentify_user', JSON.stringify(resolvedUser));
-    if (resolvedUser.token || data.Token || data.token) {
-      (remember ? localStorage : sessionStorage).setItem('rentify_access_token', resolvedUser.token ?? data.Token ?? data.token);
+    const staffToken = data.Token ?? data.token ?? resolvedUser.token;
+    const staffExpiry = data.ExpiresAt ?? data.expiresAt;
+    if (staffToken) {
+      (remember ? localStorage : sessionStorage).setItem('rentify_access_token', staffToken);
+    }
+    if (staffExpiry) {
+      (remember ? localStorage : sessionStorage).setItem('rentify_token_expiry', staffExpiry);
     }
     upsertLoginLog(resolvedUser.email, 'lastLogin', new Date().toISOString());
   };
@@ -205,21 +232,23 @@ export function AppProvider({ children }) {
     return data.User ?? data.user;
   };
 
-  const logout = () => {
+  const logout = async () => {
     // Record last logout time before clearing user
     if (user?.email) {
       upsertLoginLog(user.email, 'lastLogout', new Date().toISOString());
     }
+    // Tell the backend to invalidate the session before wiping local state.
+    // Best-effort: a network failure must not trap the user on the client.
+    if (!isDemoMode) {
+      try {
+        await apiFetch('/api/auth/logout', { method: 'POST' });
+      } catch {
+        // ignore — local clear always proceeds
+      }
+    }
     setUser(null);
     setIsLoggedIn(false);
-    localStorage.removeItem('rentify_user');
-    sessionStorage.removeItem('rentify_user');
-    localStorage.removeItem('rentify_token');
-    localStorage.removeItem('rentify_access_token');
-    localStorage.removeItem('rentify_refresh_token');
-    sessionStorage.removeItem('rentify_token');
-    sessionStorage.removeItem('rentify_access_token');
-    sessionStorage.removeItem('rentify_refresh_token');
+    clearAuthStorage();
   };
 
   // Owner auth shares the same demo credential path — these aliases let

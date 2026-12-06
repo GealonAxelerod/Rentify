@@ -399,6 +399,10 @@ async function mockApiFetch(url, options = {}) {
     return jsonResponse({ token: 'frontend-only' })
   }
 
+  if (requestUrl.pathname === '/api/auth/logout' && method === 'POST') {
+    return jsonResponse({ message: 'Logged out.' })
+  }
+
   if (requestUrl.pathname === '/api/admin/items' && method === 'GET') {
     return jsonResponse(mockItems.map(item => ({
       ...item,
@@ -458,6 +462,8 @@ async function mockApiFetch(url, options = {}) {
 
 function getAuthHeader() {
   if (typeof window === 'undefined') return {}
+  const expiry = localStorage.getItem('rentify_token_expiry') || sessionStorage.getItem('rentify_token_expiry')
+  if (expiry && new Date(expiry) <= new Date()) return {}
   const token = localStorage.getItem('rentify_access_token') || sessionStorage.getItem('rentify_access_token')
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
@@ -486,6 +492,8 @@ export async function apiFetch(url, options = {}) {
       sessionStorage.removeItem('rentify_user')
       localStorage.removeItem('rentify_access_token')
       sessionStorage.removeItem('rentify_access_token')
+      localStorage.removeItem('rentify_token_expiry')
+      sessionStorage.removeItem('rentify_token_expiry')
     }
   }
 
