@@ -8,27 +8,33 @@ import ErrorBoundary from './components/ErrorBoundary'
 import LoadingScreen from './components/LoadingScreen'
 import Landing from './pages/customerpages/Landing'
 import RentalAssistant from './components/RentalAssistant'
-import AdminLogin from './pages/adminpages/AdminLogin'
-import AdminLayout from './components/AdminLayout'
-import StaffLayout from './components/StaffLayout'
-import AdminOverview from './pages/adminpages/AdminOverview'
-import AdminRentalRequests from './pages/adminpages/AdminRentalRequests'
-import AdminStaffApplications from './pages/adminpages/AdminStaffApplications'
-import AdminEarnings from './pages/adminpages/AdminEarnings'
-import AdminReviews from './pages/adminpages/AdminReviews'
-import AdminNotifications from './pages/adminpages/AdminNotifications'
-import StaffOverview from './pages/staffpages/StaffOverview'
-import StaffMessages from './pages/staffpages/StaffMessages'
-import StaffProfile from './pages/staffpages/StaffProfile'
-import Rentals from './pages/customerpages/Rentals'
-import Bookings from './pages/customerpages/Bookings'
-import Reports from './pages/customerpages/Reports'
-import Complaints from './pages/customerpages/Complaints'
-import Settings from './pages/customerpages/Settings'
+
+// Admin
+const AdminLogin = lazy(() => import('./pages/adminpages/AdminLogin'))
+const AdminLayout = lazy(() => import('./components/AdminLayout'))
+const AdminOverview = lazy(() => import('./pages/adminpages/AdminOverview'))
+const AdminRentalRequests = lazy(() => import('./pages/adminpages/AdminRentalRequests'))
+const AdminStaffApplications = lazy(() => import('./pages/adminpages/AdminStaffApplications'))
+const AdminEarnings = lazy(() => import('./pages/adminpages/AdminEarnings'))
+const AdminReviews = lazy(() => import('./pages/adminpages/AdminReviews'))
+const AdminNotifications = lazy(() => import('./pages/adminpages/AdminNotifications'))
+const AdminProfile = lazy(() => import('./pages/adminpages/AdminProfile'))
 const Customers = lazy(() => import('./pages/adminpages/Customers'))
+const Reports = lazy(() => import('./pages/customerpages/Reports'))
+const Complaints = lazy(() => import('./pages/customerpages/Complaints'))
+const Settings = lazy(() => import('./pages/customerpages/Settings'))
+
+// Staff
+const StaffLayout = lazy(() => import('./components/StaffLayout'))
+const StaffOverview = lazy(() => import('./pages/staffpages/StaffOverview'))
+const StaffMessages = lazy(() => import('./pages/staffpages/StaffMessages'))
+const StaffProfile = lazy(() => import('./pages/staffpages/StaffProfile'))
 const ActiveTracking = lazy(() => import('./pages/staffpages/ActiveTracking'))
 const CategoriesSearch = lazy(() => import('./pages/staffpages/CategoriesSearch'))
+const Rentals = lazy(() => import('./pages/customerpages/Rentals'))
+const Bookings = lazy(() => import('./pages/customerpages/Bookings'))
 
+// Customer
 const Home = lazy(() => import('./pages/customerpages/Home'))
 const Search = lazy(() => import('./pages/customerpages/Search'))
 const ItemDetails = lazy(() => import('./pages/customerpages/ItemDetails'))
@@ -64,7 +70,6 @@ const OwnerAuthPage = lazy(() => import('./pages/customerpages/OwnerAuthPage'))
 const ForgotPassword = lazy(() => import('./pages/customerpages/ForgotPassword'))
 const VerifyResetCode = lazy(() => import('./pages/customerpages/VerifyResetCode'))
 const ResetPassword = lazy(() => import('./pages/customerpages/ResetPassword'))
-const AdminProfileLazy = lazy(() => import('./pages/adminpages/AdminProfile'))
 
 const PUBLIC_ROUTES = ['/', '/login', '/register', '/owner/login', '/forgot-password', '/verify-reset-code', '/reset-password', '/landing']
 
@@ -436,7 +441,7 @@ export default function App() {
           <Route path="notifications" element={<AdminNotifications />} />
           <Route path="reports" element={<Reports />} />
           <Route path="complaints" element={<Complaints />} />
-          <Route path="profile" element={<AdminProfileLazy />} />
+          <Route path="profile" element={<AdminProfile />} />
           <Route path="settings" element={<Settings />} />
         </Route>
         <Route path="/staff" element={<StaffLayout />}>
