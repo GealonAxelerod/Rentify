@@ -74,7 +74,7 @@ export default function Landing() {
               onClick={() => setLoginMenuOpen(open => !open)}
               aria-expanded={loginMenuOpen}
             >
-              Log in <ChevronDown size={14} aria-hidden="true" />
+              Sign in <ChevronDown size={14} aria-hidden="true" />
             </button>
             {loginMenuOpen && (
               <div className="store-dropdown-menu">

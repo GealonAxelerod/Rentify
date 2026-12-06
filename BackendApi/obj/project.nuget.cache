@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "bUXLOWmXBhM=",
+  "dgSpecHash": "YFwGAAFiGt4=",
   "success": true,
-  "projectFilePath": "C:\\Users\\Xander\\Rentify\\BackendApi\\Rentify_Project-api.csproj",
+  "projectFilePath": "C:\\Users\\Xander\\Rentify_Project-api\\BackendApi\\Rentify_Project-api.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\Xander\\.nuget\\packages\\azure.core\\1.38.0\\azure.core.1.38.0.nupkg.sha512",
     "C:\\Users\\Xander\\.nuget\\packages\\azure.identity\\1.11.4\\azure.identity.1.11.4.nupkg.sha512",

@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Xander\\Rentify\\BackendApi\\Rentify_Project-api.csproj": {}
+    "C:\\Users\\Xander\\Rentify_Project-api\\BackendApi\\Rentify_Project-api.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Xander\\Rentify\\BackendApi\\Rentify_Project-api.csproj": {
+    "C:\\Users\\Xander\\Rentify_Project-api\\BackendApi\\Rentify_Project-api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Xander\\Rentify\\BackendApi\\Rentify_Project-api.csproj",
+        "projectUniqueName": "C:\\Users\\Xander\\Rentify_Project-api\\BackendApi\\Rentify_Project-api.csproj",
         "projectName": "Rentify_Project-api",
-        "projectPath": "C:\\Users\\Xander\\Rentify\\BackendApi\\Rentify_Project-api.csproj",
+        "projectPath": "C:\\Users\\Xander\\Rentify_Project-api\\BackendApi\\Rentify_Project-api.csproj",
         "packagesPath": "C:\\Users\\Xander\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Xander\\Rentify\\BackendApi\\obj\\",
+        "outputPath": "C:\\Users\\Xander\\Rentify_Project-api\\BackendApi\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\Xander\\AppData\\Roaming\\NuGet\\NuGet.Config"
