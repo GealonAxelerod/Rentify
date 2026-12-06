@@ -320,9 +320,10 @@ async function mockApiFetch(url, options = {}) {
     const requests = readStoredArray(demoRefundRequestsKey)
     if (requests.some(request =>
       String(request.rentalId) === String(rentalId) &&
-      String(request.customerId) === String(customerId)
+      String(request.customerId) === String(customerId) &&
+      request.status === 'pending'
     )) {
-      return jsonResponse({ error: 'A refund request already exists for this rental' }, 409)
+      return jsonResponse({ error: 'A refund request is already pending for this rental' }, 409)
     }
 
     const refundRequest = {

@@ -241,10 +241,11 @@ public class RentalsController : ControllerBase
         if (rental.CustomerUserId != request.CustomerId)
             return NotFound(); // not their rental
 
-        // One refund request per rental, matching the frontend guard.
-        var existing = await _context.Refunds.AnyAsync(r => r.Payment!.RentalId == request.RentalId);
+        // One pending refund request per rental — a resolved or rejected request
+        // allows the customer to re-file, matching the frontend guard.
+        var existing = await _context.Refunds.AnyAsync(r => r.Payment!.RentalId == request.RentalId && r.Status == "pending");
         if (existing)
-            return Conflict(new { error = "A refund request already exists for this rental" });
+            return Conflict(new { error = "A refund request is already pending for this rental" });
 
         // A Refund row must attach to a payment (non-nullable FK).
         var payment = rental.Payments?.FirstOrDefault();
