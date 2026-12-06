@@ -124,8 +124,6 @@ const seedThreads = () => {
 
 export function getStaffComplaintThreads() {
   const threads = readThreads()
-  // Persist the seed on first read so both sides share the same data.
-  writeThreads(threads)
   const sentAtOf = thread => (lastMessageSentAt(thread) || thread.createdAt || '')
   return [...threads].sort((a, b) => sentAtOf(b).localeCompare(sentAtOf(a)))
 }
@@ -180,33 +178,36 @@ export function replyToComplaint(threadId, text, staffName = 'Rentify Staff') {
   const threads = readThreads()
   const index = threads.findIndex(thread => String(thread.id) === String(threadId))
   if (index < 0) throw new Error('This complaint thread was not found.')
-  const thread = threads[index]
-  thread.messages.push({
-    id: `${Date.now()}-M${thread.messages.length + 1}`,
+  const message = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     from: 'staff',
     senderName: staffName,
     text: normalizedText,
     sentAt: new Date().toISOString(),
-  })
-  threads[index] = thread
-  writeThreads(threads)
-  return thread
+  }
+  const updatedThread = {
+    ...threads[index],
+    messages: [...threads[index].messages, message],
+  }
+  const updatedThreads = threads.map((t, i) => i === index ? updatedThread : t)
+  writeThreads(updatedThreads)
+  return updatedThread
 }
 
 export function resolveComplaint(threadId) {
   const threads = readThreads()
   const index = threads.findIndex(thread => String(thread.id) === String(threadId))
   if (index < 0) throw new Error('This complaint thread was not found.')
-  threads[index] = { ...threads[index], status: 'resolved', resolvedAt: new Date().toISOString() }
-  writeThreads(threads)
-  return threads[index]
+  const updated = { ...threads[index], status: 'resolved', resolvedAt: new Date().toISOString() }
+  writeThreads(threads.map((t, i) => i === index ? updated : t))
+  return updated
 }
 
 export function reopenComplaint(threadId) {
   const threads = readThreads()
   const index = threads.findIndex(thread => String(thread.id) === String(threadId))
   if (index < 0) throw new Error('This complaint thread was not found.')
-  threads[index] = { ...threads[index], status: 'open', resolvedAt: null }
-  writeThreads(threads)
-  return threads[index]
+  const updated = { ...threads[index], status: 'open', resolvedAt: null }
+  writeThreads(threads.map((t, i) => i === index ? updated : t))
+  return updated
 }
