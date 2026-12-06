@@ -25,9 +25,9 @@ import Bookings from './pages/customerpages/Bookings'
 import Reports from './pages/customerpages/Reports'
 import Complaints from './pages/customerpages/Complaints'
 import Settings from './pages/customerpages/Settings'
-const Customers = lazy(() => import('./pages/Customers'))
-const ActiveTracking = lazy(() => import('./pages/ActiveTracking'))
-const CategoriesSearch = lazy(() => import('./pages/CategoriesSearch'))
+const Customers = lazy(() => import('./pages/adminpages/Customers'))
+const ActiveTracking = lazy(() => import('./pages/staffpages/ActiveTracking'))
+const CategoriesSearch = lazy(() => import('./pages/staffpages/CategoriesSearch'))
 
 const Home = lazy(() => import('./pages/customerpages/Home'))
 const Search = lazy(() => import('./pages/customerpages/Search'))

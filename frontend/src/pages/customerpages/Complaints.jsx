@@ -1,56 +1,21 @@
-import React from 'react';
-
-const rows = [
-  ['CP001', 'Mika Santos', 'Incorrect item details', 'Open'],
-  ['CP002', 'John Reyes', 'Late return', 'Reviewing'],
-  ['CP003', 'Aira Cruz', 'User conduct', 'Resolved']
-];
+import { Construction, ArrowLeft } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
 export default function Complaints() {
+  const navigate = useNavigate()
   return (
-    <section className="page">
-      <div className="page-title">
-        <div>
-          <h1>Complaints & Reports</h1>
-          <p>Review reports submitted by users.</p>
-        </div>
-      </div>
-
-      <div className="panel table-panel">
-        <table>
-          <thead>
-            <tr>
-              <th>Report ID</th>
-              <th>Reported by</th>
-              <th>Issue</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={i}>
-                {r.map((v, j) => (
-                  <td key={j}>
-                    {j === 3 ? (
-                      <span className={`status ${v.toLowerCase()}`}>
-                        {v}
-                      </span>
-                    ) : (
-                      v
-                    )}
-                  </td>
-                ))}
-
-                <td>
-                  <button className="textbtn">Review</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 14, color: 'var(--ink-4)', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <Construction size={40} strokeWidth={1.5} />
+      <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--ink-2)' }}>Complaints &amp; Reports</h2>
+      <p style={{ fontSize: 14, maxWidth: 320, textAlign: 'center', lineHeight: 1.6 }}>
+        Complaint management is not yet implemented.
+      </p>
+      <button
+        onClick={() => navigate('/admin')}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 20px', borderRadius: 999, fontSize: 14, background: 'var(--surface-1)', color: 'var(--ink-2)', border: '1.5px solid var(--line-1)', cursor: 'pointer' }}
+      >
+        <ArrowLeft size={16} /> Back to Dashboard
+      </button>
+    </div>
+  )
 }

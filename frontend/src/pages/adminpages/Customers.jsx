@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import './Customers.css'
 import { Users, UserCheck, UserX, Search, Eye, RefreshCw } from 'lucide-react'
-import { apiFetch } from '../lib/api'
+import { apiFetch } from '../../lib/api'
 
 function formatDate(isoString) {
   if (!isoString) return '—'

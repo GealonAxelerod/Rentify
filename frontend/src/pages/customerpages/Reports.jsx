@@ -1,54 +1,21 @@
-import React from "react";
+import { Construction, ArrowLeft } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+
 export default function Reports() {
+  const navigate = useNavigate()
   return (
-    <section className="page">
-      <div className="page-title">
-        <div>
-          <h1>Reports & Analytics</h1>
-          <p>Platform performance and activity summaries.</p>
-        </div>
-        <button className="primary">Export report</button>
-      </div>
-      <div className="stats">
-        <div className="statcard">
-          <span>Total bookings</span>
-          <h2>892</h2>
-          <small>Across all listings</small>
-        </div>
-        <div className="statcard">
-          <span>Active listings</span>
-          <h2>356</h2>
-          <small>Currently listed</small>
-        </div>
-        <div className="statcard">
-          <span>Registered users</span>
-          <h2>1,248</h2>
-          <small>All accounts</small>
-        </div>
-      </div>
-      <div className="panel">
-        <h3>Summary</h3>
-        <p className="muted">
-          Analytics visualizations and export tools can be connected to your
-          database later.
-        </p>
-        <div className="reportbars">
-          {[
-            ["Bookings", 82],
-            ["Listings", 66],
-            ["Users", 90],
-            ["Reports resolved", 58],
-          ].map(([n, v]) => (
-            <div className="barrow" key={n}>
-              <span>{n}</span>
-              <div className="bar">
-                <i style={{ width: v + "%" }} />
-              </div>
-              <b>{v}%</b>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 14, color: 'var(--ink-4)', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <Construction size={40} strokeWidth={1.5} />
+      <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--ink-2)' }}>Reports &amp; Analytics</h2>
+      <p style={{ fontSize: 14, maxWidth: 320, textAlign: 'center', lineHeight: 1.6 }}>
+        Analytics and export tools are not yet implemented.
+      </p>
+      <button
+        onClick={() => navigate('/admin')}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 20px', borderRadius: 999, fontSize: 14, background: 'var(--surface-1)', color: 'var(--ink-2)', border: '1.5px solid var(--line-1)', cursor: 'pointer' }}
+      >
+        <ArrowLeft size={16} /> Back to Dashboard
+      </button>
+    </div>
+  )
 }
