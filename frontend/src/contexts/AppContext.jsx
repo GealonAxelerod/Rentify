@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { mockItems, mockNotifications, mockRentals } from '../data/mockData';
 import { apiFetch, isDemoMode } from '../lib/api';
 import { getApiErrorMessage } from '../lib/apiErrors';
@@ -146,9 +146,9 @@ export function AppProvider({ children }) {
     localStorage.setItem('rentify_theme', theme);
   }, [theme]);
 
-  const toggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'));
+  const toggleTheme = useCallback(() => setTheme(t => (t === 'dark' ? 'light' : 'dark')), []);
 
-  const login = async ({ email, password, remember = true }) => {
+  const login = useCallback(async ({ email, password, remember = true }) => {
     const response = await apiFetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -177,11 +177,11 @@ export function AppProvider({ children }) {
     }
     // Record last login time
     upsertLoginLog(resolvedUser?.email, 'lastLogin', new Date().toISOString());
-  };
+  }, []);
 
   // Staff sign-in: same credentials plus the admin-approved staff code.
   // No demo fallback — a staff account only exists through this path.
-  const loginStaff = async ({ email, password, staffCode, remember = true }) => {
+  const loginStaff = useCallback(async ({ email, password, staffCode, remember = true }) => {
     const response = await apiFetch('/api/auth/staff-login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -206,9 +206,9 @@ export function AppProvider({ children }) {
       (remember ? localStorage : sessionStorage).setItem('rentify_token_expiry', staffExpiry);
     }
     upsertLoginLog(resolvedUser.email, 'lastLogin', new Date().toISOString());
-  };
+  }, []);
 
-  const updateUser = (updates) => {
+  const updateUser = useCallback((updates) => {
     setUser(prev => {
       const next = { ...(prev || {}), ...updates };
       if (localStorage.getItem('rentify_user')) {
@@ -218,9 +218,9 @@ export function AppProvider({ children }) {
       }
       return next;
     });
-  };
+  }, []);
 
-  const register = async ({ name, email, password }) => {
+  const register = useCallback(async ({ name, email, password }) => {
     const response = await apiFetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -230,9 +230,9 @@ export function AppProvider({ children }) {
     try { data = await response.json(); } catch { /* empty body */ }
     if (!response.ok) throw new Error(data.error || data.message || 'Unable to create the account.');
     return data.User ?? data.user;
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     // Record last logout time before clearing user
     if (user?.email) {
       upsertLoginLog(user.email, 'lastLogout', new Date().toISOString());
@@ -249,7 +249,7 @@ export function AppProvider({ children }) {
     setUser(null);
     setIsLoggedIn(false);
     clearAuthStorage();
-  };
+  }, [user?.email]);
 
   // Owner auth shares the same demo credential path — these aliases let
   // owner-facing pages sign in without a separate backend.
@@ -267,23 +267,23 @@ export function AppProvider({ children }) {
     setNotifications(prev => [{ id: Date.now(), read: false, ...notification }, ...prev]);
   }, []);
 
-  const deleteNotification = (id) => {
+  const deleteNotification = useCallback((id) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
-  };
+  }, []);
 
-  const markNotificationRead = (id) => {
+  const markNotificationRead = useCallback((id) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
-  };
+  }, []);
 
-  const markAllNotificationsRead = () => {
+  const markAllNotificationsRead = useCallback(() => {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-  };
+  }, []);
 
-  const clearNotifications = () => {
+  const clearNotifications = useCallback(() => {
     setNotifications([]);
-  };
+  }, []);
 
-  const toggleFavorite = (id) => {
+  const toggleFavorite = useCallback((id) => {
     setFavorites(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -291,9 +291,9 @@ export function AppProvider({ children }) {
       if (isDemoMode) localStorage.setItem('rentify_demo_favorites', JSON.stringify([...next]));
       return next;
     });
-  };
+  }, []);
 
-  const addRental = (rental) => {
+  const addRental = useCallback((rental) => {
     const newRental = {
       ...rental,
       item: rental.itemTitle || rental.item.title,
@@ -311,7 +311,7 @@ export function AppProvider({ children }) {
       }
       return next;
     });
-  };
+  }, []);
 
   const updateRental = useCallback((id, updates) => {
     setRentals(prev => {
@@ -333,39 +333,58 @@ export function AppProvider({ children }) {
     });
   }, []);
 
-  const isFavorited = (id) => favorites.has(id);
+  const isFavorited = useCallback((id) => favorites.has(id), [favorites]);
 
-  const addToCart = (item) => {
+  const addToCart = useCallback((item) => {
     setCart(prev => {
       if (prev.some(c => c.id === item.id)) return prev;
       const next = [...prev, { ...item, addedAt: Date.now() }];
       localStorage.setItem('rentify_cart', JSON.stringify(next));
       return next;
     });
-  };
+  }, []);
 
-  const removeFromCart = (itemId) => {
+  const removeFromCart = useCallback((itemId) => {
     setCart(prev => {
       const next = prev.filter(c => c.id !== itemId);
       localStorage.setItem('rentify_cart', JSON.stringify(next));
       return next;
     });
-  };
+  }, []);
 
-  const isInCart = (itemId) => cart.some(c => c.id === itemId);
+  const isInCart = useCallback((itemId) => cart.some(c => c.id === itemId), [cart]);
+
+  const unreadMessageCount = useMemo(
+    () => notifications.filter(n => !n.read).length,
+    [notifications],
+  );
+
+  const value = useMemo(() => ({
+    isLoggedIn, setIsLoggedIn,
+    user, setUser, updateUser,
+    login, loginOwner, loginStaff, register, registerOwner, logout,
+    items,
+    unreadMessageCount,
+    messageError: null,
+    refreshUnreadMessageCount,
+    favorites, toggleFavorite, isFavorited,
+    rentals, addRental, updateRental,
+    notifications, addNotification, deleteNotification,
+    markNotificationRead, markAllNotificationsRead, clearNotifications,
+    cart, addToCart, removeFromCart, isInCart,
+    theme, setTheme, toggleTheme,
+  }), [
+    isLoggedIn, user, items, unreadMessageCount, favorites, rentals,
+    notifications, cart, theme,
+    updateUser, login, loginStaff, register, logout,
+    refreshUnreadMessageCount, toggleFavorite, isFavorited,
+    addRental, updateRental, addNotification, deleteNotification,
+    markNotificationRead, markAllNotificationsRead, clearNotifications,
+    addToCart, removeFromCart, isInCart, toggleTheme,
+  ]);
 
   return (
-    <AppContext.Provider value={{
-      isLoggedIn, setIsLoggedIn, user, setUser, updateUser, login, loginOwner, loginStaff, register, registerOwner, logout, items,
-      unreadMessageCount: notifications.filter(notification => !notification.read).length,
-      messageError: null,
-      refreshUnreadMessageCount,
-      favorites, toggleFavorite, isFavorited,
-      rentals, addRental, updateRental, notifications, addNotification, deleteNotification,
-      markNotificationRead, markAllNotificationsRead, clearNotifications,
-      cart, addToCart, removeFromCart, isInCart,
-      theme, setTheme, toggleTheme,
-    }}>
+    <AppContext.Provider value={value}>
       {children}
     </AppContext.Provider>
   );

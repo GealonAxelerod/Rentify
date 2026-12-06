@@ -22,8 +22,17 @@ function fitPosition(left, top, width, height) {
 
 export default function useDraggablePanel({ storageKey, isOpen }) {
   const [position, setPosition] = useState(() => readPosition(storageKey))
+  // Ref that always reflects the latest committed position so the resize
+  // handler can read it without being listed as an effect dependency —
+  // avoiding a listener teardown/re-attach after every drag commit.
+  const positionRef = useRef(position)
   const panelRef = useRef(null)
   const dragRef = useRef(null)
+
+  // Keep the ref in sync whenever state changes.
+  useEffect(() => {
+    positionRef.current = position
+  }, [position])
 
   const applyPosition = useCallback((nextPosition) => {
     const panel = panelRef.current
@@ -90,12 +99,13 @@ export default function useDraggablePanel({ storageKey, isOpen }) {
     if (drag.moved) setPosition({ left: drag.left, top: drag.top })
   }, [])
 
-  const cancelDrag = useCallback(() => {
+  const cancelDrag = useCallback((event) => {
     const drag = dragRef.current
     if (!drag) return
     dragRef.current = null
-    if (position) {
-      applyPosition(position)
+    const current = positionRef.current
+    if (current) {
+      applyPosition(current)
     } else {
       const panel = panelRef.current
       if (panel) {
@@ -108,7 +118,7 @@ export default function useDraggablePanel({ storageKey, isOpen }) {
     }
     panelRef.current?.querySelector('.messages-panel-header, .assistant-header')
       ?.classList.remove('is-dragging')
-  }, [applyPosition, position])
+  }, [applyPosition])
 
   useEffect(() => {
     if (!position) return
@@ -119,6 +129,9 @@ export default function useDraggablePanel({ storageKey, isOpen }) {
     }
   }, [position, storageKey])
 
+  // Re-run only when isOpen transitions to true or the panel element
+  // changes — not on every position commit. positionRef gives the handler
+  // access to the current position without it being a dependency.
   useEffect(() => {
     if (!isOpen || !panelRef.current) return
 
@@ -129,8 +142,8 @@ export default function useDraggablePanel({ storageKey, isOpen }) {
       if (Math.abs(nextPosition.left - rect.left) > 1 || Math.abs(nextPosition.top - rect.top) > 1) {
         setPosition(nextPosition)
         applyPosition(nextPosition)
-      } else if (position) {
-        applyPosition(position)
+      } else if (positionRef.current) {
+        applyPosition(positionRef.current)
       } else {
         setPosition(nextPosition)
       }
@@ -139,7 +152,7 @@ export default function useDraggablePanel({ storageKey, isOpen }) {
     keepPanelVisible()
     window.addEventListener('resize', keepPanelVisible)
     return () => window.removeEventListener('resize', keepPanelVisible)
-  }, [applyPosition, constrainPosition, isOpen, position])
+  }, [applyPosition, constrainPosition, isOpen])
 
   return {
     panelRef,
