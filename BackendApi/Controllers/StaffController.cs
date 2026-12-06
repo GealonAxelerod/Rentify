@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Rentify_Project_api.Data;
+using Rentify_Project_api.DTO.Incoming;
 using Rentify_Project_api.Models;
 
 namespace Rentify_Project_api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class StaffController : ControllerBase
 {
@@ -14,6 +17,7 @@ public class StaffController : ControllerBase
     public StaffController(AppDbContext context) => _context = context;
 
     /// <summary>Get all staff applications.</summary>
+    [Authorize("AdminOnly")]
     [HttpGet("applications")]
     public async Task<IActionResult> GetApplications()
     {
@@ -25,6 +29,7 @@ public class StaffController : ControllerBase
     }
 
     /// <summary>Get a staff application by ID.</summary>
+    [Authorize("AdminOnly")]
     [HttpGet("applications/{id}")]
     public async Task<IActionResult> GetApplicationById(int id)
     {
@@ -36,30 +41,13 @@ public class StaffController : ControllerBase
         return app == null ? NotFound() : Ok(app);
     }
 
-    /// <summary>Submit a staff application.</summary>
-    [HttpPost("applications")]
-    public async Task<IActionResult> Apply([FromBody] StaffApplication application)
-    {
-        application.Status = "Pending";
-        _context.StaffApplications.Add(application);
-        await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(GetApplicationById), new { id = application.ApplicationId }, application);
-    }
-
-    /// <summary>Review a staff application (approve/reject).</summary>
-    [HttpPut("applications/{id}/review")]
-    public async Task<IActionResult> Review(int id, [FromBody] ReviewApplicationRequest request)
-    {
-        var app = await _context.StaffApplications.FindAsync(id);
-        if (app == null) return NotFound();
-        app.Status = request.Decision;
-        app.ReviewedBy = request.ReviewedBy;
-        app.ReviewedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
-        return NoContent();
-    }
+    // No raw "create application" endpoint here on purpose: the review flow
+    // (AdminService.ReviewApplicationAsync) builds the staff account from
+    // ApplicantPasswordHash, so applications must come from the auth routes
+    // that store it — POST /api/auth/register-staff and /api/auth/apply-staff.
 
     /// <summary>Get all staff assignments.</summary>
+    [Authorize("AdminOnly")]
     [HttpGet("assignments")]
     public async Task<IActionResult> GetAssignments()
     {
@@ -72,12 +60,17 @@ public class StaffController : ControllerBase
 
     /// <summary>Assign staff to a listing.</summary>
     [HttpPost("assignments")]
-    public async Task<IActionResult> Assign([FromBody] StaffAssignment assignment)
+    public async Task<IActionResult> Assign([FromBody] CreateStaffAssignmentRequest request)
     {
+        var assignment = new StaffAssignment
+        {
+            UserId = request.UserId,
+            ListingId = request.ListingId,
+            Active = request.Active,
+            ActiveAt = request.Active ? DateTime.UtcNow : null // server clock, not the client's
+        };
         _context.StaffAssignments.Add(assignment);
         await _context.SaveChangesAsync();
         return Ok(assignment);
     }
 }
-
-public record ReviewApplicationRequest(string Decision, int ReviewedBy);

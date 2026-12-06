@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Rentify_Project_api.Models;
 
 public class User
@@ -5,6 +7,8 @@ public class User
     public int UserId { get; set; }
     public string Email { get; set; } = string.Empty;
     public string? UserName { get; set; }
+    /// <summary>Secret — never serialized to the client. Readable in-process by IPasswordHasher only.</summary>
+    [JsonIgnore]
     public string PasswordHash { get; set; } = string.Empty;
     public string LoginType { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }

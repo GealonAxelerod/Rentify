@@ -13,7 +13,7 @@ public interface IAuthService
 
     // ── Registration ─────────────────────────────────────────────────────
     Task<RegisterResponse> RegisterAsync(RegisterRequest request);
-    Task<RegisterResponse> RegisterAdminAsync(RegisterRequest request);
+    Task<RegisterResponse> RegisterAdminAsync(RegisterAdminRequest request);
 
     // ── Staff application ────────────────────────────────────────────────
     Task<StaffApplicationResponse> ApplyForStaffAsync(StaffApplicationRequest request);

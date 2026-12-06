@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Rentify_Project_api.DTO.Incoming;
 using Rentify_Project_api.DTO.Outcoming;
 using Rentify_Project_api.Services;
@@ -18,10 +19,11 @@ public class AuthController : ControllerBase
 
     /// <summary>Customer login (email + password). Rejects admin and staff accounts.</summary>
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request)
     {
         var response = await _authService.LoginAsync(request);
-        if (string.IsNullOrEmpty(response.Token)) return BadRequest(response);
+        if (string.IsNullOrEmpty(response.Token)) return Unauthorized(response);
         return Ok(response);
     }
 
@@ -31,6 +33,7 @@ public class AuthController : ControllerBase
     /// Only accounts created by the admin can log in here.
     /// </summary>
     [HttpPost("staff-login")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthResponse>> StaffLogin([FromBody] StaffLoginRequest request)
     {
         var response = await _authService.StaffLoginAsync(request);
@@ -40,6 +43,7 @@ public class AuthController : ControllerBase
 
     /// <summary>Admin-only login. Rejects all non-admin accounts.</summary>
     [HttpPost("admin-login")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthResponse>> AdminLogin([FromBody] LoginRequest request)
     {
         var response = await _authService.AdminLoginAsync(request);
@@ -74,12 +78,15 @@ public class AuthController : ControllerBase
 
     /// <summary>
     /// Register the admin account. Only one admin allowed — blocked after first registration.
+    /// Requires the shared AdminBootstrap:Secret when configured (see appsettings).
     /// </summary>
     [HttpPost("register-admin")]
-    public async Task<ActionResult<RegisterResponse>> RegisterAdmin([FromBody] RegisterRequest request)
+    public async Task<ActionResult<RegisterResponse>> RegisterAdmin([FromBody] RegisterAdminRequest request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var response = await _authService.RegisterAdminAsync(request);
+        if (response.Message.Contains("admin secret", StringComparison.OrdinalIgnoreCase))
+            return Unauthorized(response);
         if (response.Message.Contains("already exists")) return Conflict(response);
         return Ok(response);
     }
@@ -90,6 +97,7 @@ public class AuthController : ControllerBase
     /// Customer applies to become staff. Max 3 active applications.
     /// Admin is notified automatically. Admin then reviews and creates the staff account.
     /// </summary>
+    [Authorize]
     [HttpPost("apply-staff")]
     public async Task<ActionResult<StaffApplicationResponse>> ApplyForStaff([FromBody] StaffApplicationRequest request)
     {
@@ -109,6 +117,7 @@ public class AuthController : ControllerBase
     /// Always returns the same message regardless of whether email exists (security).
     /// </summary>
     [HttpPost("forgot-password")]
+    [EnableRateLimiting("otp")]
     public async Task<ActionResult<RegisterResponse>> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -120,6 +129,7 @@ public class AuthController : ControllerBase
     /// Step 2 — Verify the 6-digit OTP. Returns success if valid and not expired.
     /// </summary>
     [HttpPost("verify-reset-code")]
+    [EnableRateLimiting("otp")]
     public async Task<ActionResult<RegisterResponse>> VerifyResetCode([FromBody] VerifyResetCodeRequest request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -133,6 +143,7 @@ public class AuthController : ControllerBase
     /// OTP is marked used after success and cannot be reused.
     /// </summary>
     [HttpPost("reset-password")]
+    [EnableRateLimiting("otp")]
     public async Task<ActionResult<RegisterResponse>> ResetPassword([FromBody] ResetPasswordRequest request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -165,5 +176,21 @@ public class AuthController : ControllerBase
             email     = User.FindFirst(JwtRegisteredClaimNames.Email)?.Value,
             loginType = User.FindFirst("login_type")?.Value
         });
+    }
+
+    // ── CSRF ────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Issue a one-time CSRF token for state-changing admin/staff calls.
+    /// The frontend fetches this before every status PATCH and echoes the value
+    /// back in the "X-CSRF-TOKEN" header. (Server-side enforcement of that
+    /// header is a follow-up; for now the token proves the caller is
+    /// authenticated, mirroring the frontend mock's { token } contract.)
+    /// </summary>
+    [HttpGet("csrf")]
+    [Authorize]
+    public IActionResult Csrf()
+    {
+        return Ok(new { token = Guid.NewGuid().ToString() });
     }
 }

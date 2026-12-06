@@ -1,0 +1,345 @@
+/* ── Staff Messages & Complaints page styles (sm-*) ─────────────────
+   The generic rr-* shell classes (cards, tabs, badges) come from
+   AdminRentalRequests.css; this file styles the two-pane inbox. */
+
+/* The shared tab styles only ship orange/green/red count chips — add
+   the blue variant the "All" tab uses. */
+.rr-tc-blue { background: #DBEAFE; color: #1D4ED8; }
+
+.sm-panes {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+/* Left pane: thread list */
+.sm-list-card .sm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sm-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--line-1, #E5EBF4);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface, #fff);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.sm-thread:hover {
+  border-color: var(--accent-line, #BFD6F5);
+}
+
+.sm-thread-active {
+  border-color: var(--accent, #1769D2);
+  box-shadow: 0 0 0 3px var(--accent-soft, rgba(23, 105, 210, 0.14));
+}
+
+.sm-thread-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sm-thread-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-1, #12345A);
+}
+
+.sm-thread-subject {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-1, #12345A);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sm-thread-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sm-thread-preview {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ink-4, #8496AD);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sm-thread-time {
+  font-size: 11px;
+  color: var(--ink-4, #8496AD);
+  white-space: nowrap;
+}
+
+/* Right pane: conversation */
+.sm-convo-card {
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sm-convo-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 60px 20px;
+  color: var(--ink-3, #526780);
+  font-size: 14px;
+  text-align: center;
+}
+
+.sm-convo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.sm-convo-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-1, #E5EBF4);
+}
+
+.sm-convo-subject {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-1, #12345A);
+}
+
+.sm-convo-meta {
+  font-size: 12px;
+  color: var(--ink-4, #8496AD);
+  margin-top: 3px;
+}
+
+.sm-convo-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Message bubbles */
+.sm-convo-threadlist {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 2px;
+  overflow-y: auto;
+  max-height: 46vh;
+}
+
+.sm-message {
+  max-width: 72%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sm-message-customer {
+  align-self: flex-start;
+}
+
+.sm-message-staff {
+  align-self: flex-end;
+}
+
+.sm-message-bubble {
+  padding: 11px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-1, #12345A);
+  white-space: pre-wrap;
+}
+
+.sm-message-customer .sm-message-bubble {
+  background: var(--surface-2, #DCEAFF);
+  border: 1px solid var(--line-1, #E5EBF4);
+  border-bottom-left-radius: 4px;
+}
+
+.sm-message-staff .sm-message-bubble {
+  background: var(--accent, #1769D2);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.sm-message-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ink-4, #8496AD);
+}
+
+.sm-message-staff .sm-message-meta {
+  justify-content: flex-end;
+}
+
+.sm-message-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Reply area */
+.sm-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line-1, #E5EBF4);
+}
+
+.sm-reply textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 72px;
+  padding: 11px 13px;
+  border: 1px solid var(--line-1, #E5EBF4);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface, #fff);
+  color: var(--ink-1, #12345A);
+  font-size: 13.5px;
+  font-family: inherit;
+}
+
+.sm-reply textarea:focus {
+  outline: none;
+  border-color: var(--accent, #1769D2);
+  box-shadow: 0 0 0 3px var(--accent-soft, rgba(23, 105, 210, 0.14));
+}
+
+.sm-reply-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sm-reply-hint {
+  font-size: 11.5px;
+  color: var(--ink-4, #8496AD);
+}
+
+.sm-convo-resolved-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 11px 13px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: var(--radius-md, 12px);
+  background: rgba(16, 185, 129, 0.08);
+  font-size: 12.5px;
+  color: var(--ink-2, #2E4666);
+}
+
+/* Buttons */
+.sm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: var(--radius-md, 12px);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter .15s ease, transform .15s ease;
+}
+
+.sm-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.sm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sm-btn-send {
+  background: var(--accent, #1769D2);
+  color: #fff;
+}
+
+.sm-btn-resolve {
+  background: #059669;
+  color: #fff;
+}
+
+.sm-btn-reopen {
+  background: var(--surface-1, #F6F9FE);
+  border: 1px solid var(--line-1, #E5EBF4);
+  color: var(--ink-2, #2E4666);
+}
+
+/* ── Dark theme ── */
+[data-theme="dark"] .sm-thread {
+  background: var(--surface-1, #16233B);
+  border-color: var(--line-2, #24344F);
+}
+
+[data-theme="dark"] .sm-thread-active {
+  border-color: var(--accent, #4C93E8);
+  box-shadow: 0 0 0 3px rgba(76, 147, 232, 0.25);
+}
+
+[data-theme="dark"] .sm-message-customer .sm-message-bubble {
+  background: var(--surface-1, #16233B);
+  border-color: var(--line-2, #24344F);
+}
+
+[data-theme="dark"] .sm-reply textarea,
+[data-theme="dark"] .sm-btn-reopen {
+  background: var(--surface-1, #16233B);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1100px) {
+  .sm-panes {
+    grid-template-columns: 1fr;
+  }
+
+  .sm-convo-threadlist {
+    max-height: 38vh;
+  }
+
+  .sm-message {
+    max-width: 88%;
+  }
+}
+
+@media (max-width: 600px) {
+  .sm-reply-actions {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .sm-convo-header {
+    flex-direction: column;
+  }
+}

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Rentify_Project_api.Models;
 
 public class StaffApplication
@@ -16,6 +18,9 @@ public class StaffApplication
     // Staff self-registration fields — stored until admin approves
     public string ApplicantFullName { get; set; } = string.Empty;
     public string ApplicantEmail { get; set; } = string.Empty;
+    /// <summary>Secret — pre-approval password hash. Never serialized to the client;
+    /// read by AdminService.ReviewApplicationAsync when creating the staff account.</summary>
+    [JsonIgnore]
     public string ApplicantPasswordHash { get; set; } = string.Empty;
 
     // Navigation properties

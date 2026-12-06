@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Rentify_Project_api.Data;
+using Rentify_Project_api.DTO.Incoming;
 using Rentify_Project_api.Models;
 
 namespace Rentify_Project_api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class NotificationsController : ControllerBase
 {
@@ -48,9 +51,16 @@ public class NotificationsController : ControllerBase
 
     /// <summary>Create a notification.</summary>
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Notification notification)
+    public async Task<IActionResult> Create([FromBody] CreateNotificationRequest request)
     {
-        notification.CreatedAt = DateTime.UtcNow;
+        var notification = new Notification
+        {
+            UserId = request.UserId,
+            NotificationTypeId = request.NotificationTypeId,
+            Message = request.Message,
+            CreatedAt = DateTime.UtcNow,
+            ReadAt = null // only MarkRead sets this
+        };
         _context.Notifications.Add(notification);
         await _context.SaveChangesAsync();
         return CreatedAtAction(nameof(GetById), new { id = notification.NotificationId }, notification);

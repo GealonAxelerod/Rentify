@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Rentify_Project_api.Data;
+using Rentify_Project_api.DTO.Incoming;
 using Rentify_Project_api.Models;
 
 namespace Rentify_Project_api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class PaymentsController : ControllerBase
 {
@@ -14,6 +17,7 @@ public class PaymentsController : ControllerBase
     public PaymentsController(AppDbContext context) => _context = context;
 
     /// <summary>Get all payments.</summary>
+    [Authorize("AdminOnly")]
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -24,6 +28,7 @@ public class PaymentsController : ControllerBase
     }
 
     /// <summary>Get a payment by ID.</summary>
+    [Authorize("AdminOrStaff")]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -35,6 +40,7 @@ public class PaymentsController : ControllerBase
     }
 
     /// <summary>Get payments for a rental.</summary>
+    [Authorize("AdminOrStaff")]
     [HttpGet("rental/{rentalId}")]
     public async Task<IActionResult> GetByRental(int rentalId)
     {
@@ -46,21 +52,38 @@ public class PaymentsController : ControllerBase
     }
 
     /// <summary>Create a payment for a rental.</summary>
+    [Authorize("UserOrAdmin")]
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Payment payment)
+    public async Task<IActionResult> Create([FromBody] CreatePaymentRequest request)
     {
+        var payment = new Payment
+        {
+            RentalId = request.RentalId,
+            Amount = request.Amount,
+            Provider = request.Provider,
+            Status = "pending" // settled/reviewed by the system, not the caller
+        };
         _context.Payments.Add(payment);
         await _context.SaveChangesAsync();
         return CreatedAtAction(nameof(GetById), new { id = payment.PaymentId }, payment);
     }
 
     /// <summary>Issue a refund on a payment.</summary>
+    [Authorize("AdminOnly")]
     [HttpPost("{id}/refunds")]
-    public async Task<IActionResult> AddRefund(int id, [FromBody] Refund refund)
+    public async Task<IActionResult> AddRefund(int id, [FromBody] IssueRefundRequest request)
     {
         var payment = await _context.Payments.FindAsync(id);
         if (payment == null) return NotFound();
-        refund.PaymentId = id;
+        var refund = new Refund
+        {
+            PaymentId = id,
+            Amount = request.Amount,
+            Reason = request.Reason,
+            PhoneNumber = request.PhoneNumber,
+            Status = request.Status ?? "pending",
+            CreatedAt = DateTime.UtcNow
+        };
         _context.Refunds.Add(refund);
         await _context.SaveChangesAsync();
         return Ok(refund);

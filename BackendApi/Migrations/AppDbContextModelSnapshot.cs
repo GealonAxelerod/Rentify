@@ -216,6 +216,9 @@ namespace Rentify_Project_api.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Type")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
@@ -485,8 +488,17 @@ namespace Rentify_Project_api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RefundId"));
 
+                    b.Property<decimal?>("Amount")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("PaymentId")
                         .HasColumnType("int");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("ProcessedAt")
                         .HasColumnType("datetime2");
@@ -624,7 +636,14 @@ namespace Rentify_Project_api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Message")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RentalId")
                         .HasColumnType("int");
 
                     b.Property<int?>("RentalPaymentId")
@@ -642,6 +661,8 @@ namespace Rentify_Project_api.Migrations
                     b.HasIndex("RentalPaymentId");
 
                     b.HasIndex("ReviewerId");
+
+                    b.HasIndex("RentalId", "ReviewerId");
 
                     b.ToTable("Reviews");
                 });
@@ -1071,6 +1092,11 @@ namespace Rentify_Project_api.Migrations
 
             modelBuilder.Entity("Rentify_Project_api.Models.Review", b =>
                 {
+                    b.HasOne("Rentify_Project_api.Models.Rental", "Rental")
+                        .WithMany()
+                        .HasForeignKey("RentalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Rentify_Project_api.Models.Payment", "RentalPayment")
                         .WithMany()
                         .HasForeignKey("RentalPaymentId")
@@ -1080,6 +1106,8 @@ namespace Rentify_Project_api.Migrations
                         .WithMany("Reviews")
                         .HasForeignKey("ReviewerId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Rental");
 
                     b.Navigation("RentalPayment");
 

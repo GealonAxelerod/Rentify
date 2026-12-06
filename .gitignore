@@ -1,0 +1,14 @@
+# .NET build output
+bin/
+obj/
+
+# Local secrets — never commit
+appsettings.local.json
+*.pfx
+*.env
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.vs/
+*.user

@@ -13,4 +13,7 @@ public interface IAdminService
     Task<IEnumerable<object>> GetAllStaffAsync();
     Task<IEnumerable<Notification>> GetAdminNotificationsAsync();
     Task<IEnumerable<object>> GetAllUsersAsync();
+    Task<IEnumerable<AdminBookingDto>> GetAdminBookingsAsync();
+    Task<IEnumerable<RefundRequestDto>> GetRefundRequestsAsync();
+    Task<RefundRequestUpdateResult> UpdateRefundRequestStatusAsync(int refundId, UpdateStatusRequest request);
 }

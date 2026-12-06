@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Rentify_Project_api.Models;
 
 /// <summary>
@@ -10,7 +12,9 @@ public class Staff
     public int ApplicationId { get; set; }
     public int OriginalCustomerUserId { get; set; }
 
-    /// <summary>Hashed staff code — required on the staff login form alongside email+password.</summary>
+    /// <summary>Hashed staff code — required on the staff login form alongside email+password.
+    /// Secret: never serialized to the client.</summary>
+    [JsonIgnore]
     public string StaffCodeHash { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; }

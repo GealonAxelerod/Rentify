@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Rentify_Project_api.Data;
+using Rentify_Project_api.DTO.Incoming;
 using Rentify_Project_api.Models;
 
 namespace Rentify_Project_api.Controllers;
@@ -35,15 +37,23 @@ public class CategoriesController : ControllerBase
     }
 
     /// <summary>Create a category.</summary>
+    [Authorize("AdminOnly")]
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Category category)
+    public async Task<IActionResult> Create([FromBody] CreateCategoryRequest request)
     {
+        var category = new Category
+        {
+            CategoryName = request.CategoryName,
+            Description = request.Description,
+            UserId = request.UserId
+        };
         _context.Categories.Add(category);
         await _context.SaveChangesAsync();
         return CreatedAtAction(nameof(GetById), new { id = category.CategoryId }, category);
     }
 
     /// <summary>Update a category.</summary>
+    [Authorize("AdminOnly")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] Category category)
     {

@@ -243,6 +243,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Refund>(entity =>
         {
             entity.HasKey(rf => rf.RefundId);
+            entity.Property(rf => rf.Amount).HasColumnType("decimal(12,3)"); // match Payment.Amount
             entity.Property(rf => rf.Reason).HasMaxLength(255);
             entity.Property(rf => rf.Status).HasMaxLength(255);
             entity.HasOne(rf => rf.Payment)
@@ -264,6 +265,14 @@ public class AppDbContext : DbContext
                   .WithMany()
                   .HasForeignKey(rv => rv.RentalPaymentId)
                   .OnDelete(DeleteBehavior.Restrict); // Review history must survive payment removal
+            // Customer path (GET/POST /api/rentals/reviews): one review per rental,
+            // optional message capped at the frontend's 500-char limit.
+            entity.Property(rv => rv.Message).HasMaxLength(500);
+            entity.HasOne(rv => rv.Rental)
+                  .WithMany()
+                  .HasForeignKey(rv => rv.RentalId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(rv => new { rv.RentalId, rv.ReviewerId });
         });
         #endregion
 

@@ -1,0 +1,160 @@
+/* AdminStaffApplications.css
+   Additive styles for the Applications page. Page chrome (rr-root, summary
+   cards, tabs, request cards, buttons, badges) reuses the rr-* classes from
+   AdminRentalRequests.css — this file only adds the staff-specific pieces:
+   the "View approval email" link button, the staff-code panel, and the
+   approval-email artifact view. */
+
+/* Link-style button on approved rows / inside the code panel */
+.rr-app-view-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1.5px solid #BFDBFE;
+  background: #EFF6FF;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #2563EB;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.rr-app-view-email:hover { background: #DBEAFE; }
+
+/* "Staff Code Sent!" modal content */
+.rr-app-code-panel {
+  display: grid;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.rr-app-code-panel p { margin: 0; }
+.rr-app-code-panel strong { color: var(--ink-1); }
+
+.rr-app-code-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border: 1.5px dashed var(--accent-line);
+  border-radius: 10px;
+  background: var(--accent-softer);
+}
+.rr-app-code-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.rr-app-code-value {
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  font-size: 22px;
+  letter-spacing: .12em;
+  color: var(--ink-1);
+}
+
+/* Approval-email artifact view */
+.rr-app-email {
+  display: grid;
+  gap: 14px;
+}
+.rr-app-email-meta {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.rr-app-email-meta p {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+}
+.rr-app-email-meta span {
+  flex: 0 0 42px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.rr-app-email-code {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--accent-line);
+  background: var(--accent-softer);
+  font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  font-size: 18px;
+  letter-spacing: .1em;
+  color: var(--ink-1);
+}
+.rr-app-email-code svg { color: var(--accent); flex: 0 0 auto; }
+.rr-app-email-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1.5px solid #BFDBFE;
+  background: #EFF6FF;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #2563EB;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.rr-app-email-copy:hover { background: #DBEAFE; }
+.rr-app-email-body {
+  margin: 0;
+  padding: 13px 15px;
+  border: 1px solid var(--line-1);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Dark theme overrides */
+[data-theme="dark"] .rr-app-view-email {
+  border-color: #1E4E8C;
+  background: #12233F;
+  color: #7DB4F0;
+}
+[data-theme="dark"] .rr-app-view-email:hover { background: #16304F; }
+[data-theme="dark"] .rr-app-code-box {
+  background: #101E33;
+  border-color: var(--accent-line);
+}
+[data-theme="dark"] .rr-app-code-label { color: #7DB4F0; }
+[data-theme="dark"] .rr-app-code-value { color: var(--ink-1); }
+[data-theme="dark"] .rr-app-email-code {
+  background: #101E33;
+  border-color: var(--accent-line);
+}
+[data-theme="dark"] .rr-app-email-code svg { color: #7DB4F0; }
+[data-theme="dark"] .rr-app-email-copy {
+  border-color: #1E4E8C;
+  background: #12233F;
+  color: #7DB4F0;
+}
+[data-theme="dark"] .rr-app-email-copy:hover { background: #16304F; }
+[data-theme="dark"] .rr-app-email-meta { color: var(--ink-3); }
+[data-theme="dark"] .rr-app-email-meta span { color: var(--ink-2); }
+[data-theme="dark"] .rr-app-email-body {
+  background: #131F35;
+  border-color: var(--line-1);
+  color: var(--ink-2);
+}

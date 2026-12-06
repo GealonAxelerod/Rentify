@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Rentify_Project_api.Data;
+using Rentify_Project_api.DTO.Incoming;
 using Rentify_Project_api.Models;
 
 namespace Rentify_Project_api.Controllers;
@@ -36,22 +38,35 @@ public class ReviewsController : ControllerBase
     }
 
     /// <summary>Create a review.</summary>
+    [Authorize]
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Review review)
+    public async Task<IActionResult> Create([FromBody] CreateReviewRequest request)
     {
-        review.CreatedAt = DateTime.UtcNow;
+        // The reviewer is the caller — a customer can't review as someone else.
+        if (!int.TryParse(User.FindFirst("sub")?.Value, out var reviewerId))
+            return Unauthorized();
+
+        var review = new Review
+        {
+            RentalPaymentId = request.RentalPaymentId,
+            Rating = request.Rating,
+            ReviewerId = reviewerId,
+            Status = "pending", // staff approve/reject via PUT {id}/status
+            CreatedAt = DateTime.UtcNow
+        };
         _context.Reviews.Add(review);
         await _context.SaveChangesAsync();
         return CreatedAtAction(nameof(GetById), new { id = review.ReviewId }, review);
     }
 
-    /// <summary>Update review status (approve/reject).</summary>
+    /// <summary>Update review status (approve/reject). Body: { "status": "..." }</summary>
+    [Authorize("AdminOrStaff")]
     [HttpPut("{id}/status")]
-    public async Task<IActionResult> UpdateStatus(int id, [FromBody] string status)
+    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateStatusRequest request)
     {
         var review = await _context.Reviews.FindAsync(id);
         if (review == null) return NotFound();
-        review.Status = status;
+        review.Status = request.Status;
         await _context.SaveChangesAsync();
         return NoContent();
     }

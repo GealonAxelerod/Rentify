@@ -1,5 +1,4 @@
 using Rentify_Project_api.DTO.Incoming;
-using Rentify_Project_api.DTO.Incoming;
 using Rentify_Project_api.DTO.Outcoming;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -9,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using Rentify_Project_api.Data;
 using Rentify_Project_api.Models;
 using Microsoft.AspNetCore.Identity;
+using System.Text;
 
 namespace Rentify_Project_api.Services;
 
@@ -18,16 +18,20 @@ public class AuthService : IAuthService
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly JwtSettings _jwtSettings;
     private readonly IEmailService _emailService;
+    private readonly IConfiguration _config;
+    private readonly ILogger<AuthService> _logger;
 
     private const int StaffApplicationLimit = 3;
     private const int OtpExpiryMinutes = 15;
 
-    public AuthService(AppDbContext context, IPasswordHasher<User> passwordHasher, JwtSettings jwtSettings, IEmailService emailService)
+    public AuthService(AppDbContext context, IPasswordHasher<User> passwordHasher, JwtSettings jwtSettings, IEmailService emailService, IConfiguration config, ILogger<AuthService> logger)
     {
         _context = context;
         _passwordHasher = passwordHasher;
         _jwtSettings = jwtSettings;
         _emailService = emailService;
+        _config = config;
+        _logger = logger;
     }
 
     // ── Login ────────────────────────────────────────────────────────────
@@ -126,8 +130,28 @@ public class AuthService : IAuthService
         return new RegisterResponse { Message = "Registration successful" };
     }
 
-    public async Task<RegisterResponse> RegisterAdminAsync(RegisterRequest request)
+    public async Task<RegisterResponse> RegisterAdminAsync(RegisterAdminRequest request)
     {
+        // Require the bootstrap secret when it is configured.
+        // If "AdminBootstrap:Secret" is absent from configuration, log a warning and
+        // allow the call — that is the demo bootstrap path, but it must be explicit.
+        var expectedSecret = _config["AdminBootstrap:Secret"];
+        if (!string.IsNullOrEmpty(expectedSecret))
+        {
+            // Timing-safe comparison to avoid leaking which position matched
+            if (!FixedTimeEquals(request.AdminSecret, expectedSecret))
+            {
+                _logger.LogWarning("Rejected admin bootstrap registration from {Email}: bad AdminSecret.", request.Email);
+                return new RegisterResponse { Message = "Invalid or missing admin secret." };
+            }
+        }
+        else
+        {
+            _logger.LogWarning(
+                "AdminBootstrap:Secret is not configured — admin bootstrap registration accepted without a secret. " +
+                "Set it in appsettings to lock down the first-admin flow.");
+        }
+
         if (await _context.Admins.AnyAsync())
             return new RegisterResponse { Message = "An admin account already exists. Only one admin is allowed." };
 
@@ -161,8 +185,21 @@ public class AuthService : IAuthService
             return new RegisterResponse { Message = "Email already in use." };
 
         // Also block if already has a pending application with same email
-        if (await _context.StaffApplications.AnyAsync(a => a.ApplicantEmail == request.Email && a.Status == "Pending"))
+        if (await _context.StaffApplications.AnyAsync(a => a.ApplicantEmail == request.Email && a.Status == "pending"))
             return new RegisterResponse { Message = "A pending application already exists for this email." };
+
+        // Enforce the shared application limit on self-registration too. These rows
+        // have no UserId until admin approval, so the limit is keyed on email — the
+        // only per-person key this flow has. Same "pending + approved" filter as the
+        // customer-applicant flow so both count active applications the same way.
+        int activeCount = await _context.StaffApplications
+            .CountAsync(a => a.ApplicantEmail == request.Email
+                          && (a.Status == "pending" || a.Status == "approved"));
+        if (activeCount >= StaffApplicationLimit)
+            return new RegisterResponse
+            {
+                Message = $"Staff application limit reached. Maximum {StaffApplicationLimit} active applications allowed."
+            };
 
         // Hash password now — store in application until admin approves
         var tempUser = new User { Email = request.Email };
@@ -173,7 +210,7 @@ public class AuthService : IAuthService
             ApplicantFullName = request.FullName,
             ApplicantEmail = request.Email,
             ApplicantPasswordHash = passwordHash,
-            Status = "Pending"
+            Status = "pending"
         };
 
         await _context.StaffApplications.AddAsync(application);
@@ -199,7 +236,7 @@ public class AuthService : IAuthService
 
         int activeCount = await _context.StaffApplications
             .CountAsync(a => a.UserId == request.UserId
-                          && (a.Status == "Pending" || a.Status == "Approved"));
+                          && (a.Status == "pending" || a.Status == "approved"));
 
         if (activeCount >= StaffApplicationLimit)
             return new StaffApplicationResponse
@@ -212,7 +249,7 @@ public class AuthService : IAuthService
             UserId = request.UserId,
             ListingId = request.ListingId,
             Type = request.Type,
-            Status = "Pending"
+            Status = "pending"
         };
         await _context.StaffApplications.AddAsync(application);
         await _context.SaveChangesAsync();
@@ -326,11 +363,21 @@ public class AuthService : IAuthService
 
     private AuthResponse BuildToken(User user, string message = "Login successful.")
     {
+        // Map LoginType to a JWT role claim: customers (LoginType "Email") are role "User",
+        // "Staff" and "Admin" keep their role. Program.cs reads RoleClaimType = "role".
+        var role = user.LoginType switch
+        {
+            "Admin" => "Admin",
+            "Staff" => "Staff",
+            _ => "User"
+        };
+
         var claims = new List<Claim>
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.UserId.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
-            new Claim("login_type", user.LoginType)
+            new Claim("login_type", user.LoginType),
+            new Claim("role", role)
         };
 
         var expiresAt = DateTime.UtcNow.AddMinutes(60);
@@ -356,8 +403,18 @@ public class AuthService : IAuthService
         using var rng = RandomNumberGenerator.Create();
         var bytes = new byte[4];
         rng.GetBytes(bytes);
-        int value = Math.Abs(BitConverter.ToInt32(bytes, 0)) % 1_000_000;
+        // Read as unsigned so there's no int.MinValue overflow edge,
+        // then take the low 1M values as a zero-padded 6-digit code.
+        uint value = BitConverter.ToUInt32(bytes, 0) % 1_000_000;
         return value.ToString("D6");
+    }
+
+    /// <summary>Timing-safe string comparison to avoid leaking prefix-length on secret mismatches.</summary>
+    private static bool FixedTimeEquals(string? a, string? b)
+    {
+        if (a is null || b is null) return false;
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b));
     }
 
     private async Task NotifyUserAsync(int userId, string typeName, string message, string typeDescription)

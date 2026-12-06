@@ -13,12 +13,14 @@ public class AdminService : IAdminService
     private readonly AppDbContext _context;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IEmailService _emailService;
+    private readonly ILogger<AdminService> _logger;
 
-    public AdminService(AppDbContext context, IPasswordHasher<User> passwordHasher, IEmailService emailService)
+    public AdminService(AppDbContext context, IPasswordHasher<User> passwordHasher, IEmailService emailService, ILogger<AdminService> logger)
     {
         _context = context;
         _passwordHasher = passwordHasher;
         _emailService = emailService;
+        _logger = logger;
     }
 
     // ── Applications ────────────────────────────────────────────────────
@@ -26,7 +28,7 @@ public class AdminService : IAdminService
     public async Task<IEnumerable<StaffApplication>> GetPendingApplicationsAsync()
     {
         return await _context.StaffApplications
-            .Where(a => a.Status == "Pending")
+            .Where(a => a.Status == "pending")
             .Include(a => a.Applicant)
             .Include(a => a.Listing)
             .OrderByDescending(a => a.ApplicationId)
@@ -49,17 +51,22 @@ public class AdminService : IAdminService
         if (application == null)
             return new RegisterResponse { Message = "Application not found." };
 
-        if (application.Status != "Pending")
+        if (application.Status != "pending")
             return new RegisterResponse { Message = $"Application has already been processed (status: {application.Status})." };
 
-        if (request.Decision == "Rejected")
+        // The frontend sends a lowercase decision; accept either case for tolerance.
+        var decision = (request.Decision ?? string.Empty).Trim();
+        if (decision.Equals("rejected", StringComparison.OrdinalIgnoreCase))
         {
-            application.Status = "Rejected";
+            application.Status = "rejected";
             application.ReviewedBy = request.AdminUserId;
             application.ReviewedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
             return new RegisterResponse { Message = "Application rejected." };
         }
+
+        if (!decision.Equals("approved", StringComparison.OrdinalIgnoreCase))
+            return new RegisterResponse { Message = "Decision must be 'approved' or 'rejected'." };
 
         // ── APPROVED: create User + Staff account in one tap ──────────────
 
@@ -92,20 +99,41 @@ public class AdminService : IAdminService
         };
         await _context.StaffMembers.AddAsync(staffProfile);
 
-        application.Status = "Approved";
+        application.Status = "approved";
         application.UserId = staffUser.UserId;
         application.ReviewedBy = request.AdminUserId;
         application.ReviewedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
-        // Send staff code to their email — one tap, fully automatic
-        await _emailService.SendStaffApprovalEmailAsync(
-            application.ApplicantEmail,
-            application.ApplicantFullName,
-            plainStaffCode
-        );
+        // Send staff code to their email — one tap, fully automatic.
+        // Non-fatal: the DB is already saved, so an email failure (e.g. SMTP
+        // misconfigured) must not surface as a 500 and must not lose the code.
+        try
+        {
+            await _emailService.SendStaffApprovalEmailAsync(
+                application.ApplicantEmail,
+                application.ApplicantFullName,
+                plainStaffCode
+            );
 
-        return new RegisterResponse { Message = $"Application approved. Staff code sent to {application.ApplicantEmail}." };
+            return new RegisterResponse
+            {
+                Message = $"Application approved. Staff code sent to {application.ApplicantEmail}."
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex,
+                "Failed to send staff approval email to {Email}. The staff account was created; " +
+                "staff code (recover only from this log) = {StaffCode}. Resend manually when email is configured.",
+                application.ApplicantEmail, plainStaffCode);
+
+            return new RegisterResponse
+            {
+                Message = $"Application approved, but the staff code email to {application.ApplicantEmail} could not be sent. " +
+                          "The staff account exists — the code was logged server-side; resend it manually when email is configured."
+            };
+        }
     }
 
     // ── Staff account creation ──────────────────────────────────────────
@@ -116,8 +144,8 @@ public class AdminService : IAdminService
         if (application == null)
             return new RegisterResponse { Message = "Application not found." };
 
-        if (application.Status != "Approved")
-            return new RegisterResponse { Message = "Application must be Approved before creating a staff account." };
+        if (application.Status != "approved")
+            return new RegisterResponse { Message = "Application must be approved before creating a staff account." };
 
         if (application.UserId != request.ApprovedUserId)
             return new RegisterResponse { Message = "ApprovedUserId does not match the application's applicant." };
@@ -149,7 +177,7 @@ public class AdminService : IAdminService
         };
         await _context.StaffMembers.AddAsync(staffProfile);
 
-        application.Status = "Completed";
+        application.Status = "completed";
         await _context.SaveChangesAsync();
 
         // Notify original customer with their staff login credentials
@@ -214,6 +242,62 @@ public class AdminService : IAdminService
                 u.CreatedAt
             })
             .ToListAsync<object>();
+    }
+
+    // ── Bookings (rentals) dashboard ─────────────────────────────────────
+
+    public async Task<IEnumerable<AdminBookingDto>> GetAdminBookingsAsync()
+    {
+        var rentals = await _context.Rentals
+            .Include(r => r.Customer).ThenInclude(c => c!.User)
+            .Include(r => r.Listing).ThenInclude(l => l!.Category)
+            .Include(r => r.Payments)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync();
+
+        return rentals.Select(BookingMapper.Map).ToList();
+    }
+
+    // ── Refund requests ───────────────────────────────────────────────────
+
+    public async Task<IEnumerable<RefundRequestDto>> GetRefundRequestsAsync()
+    {
+        var refunds = await _context.Refunds
+            .Include(r => r.Payment)
+            .ThenInclude(p => p.Rental)
+            .ThenInclude(r => r.Customer)
+            .ThenInclude(c => c.User)
+            .Include(r => r.Payment)
+            .ThenInclude(p => p.Rental)
+            .ThenInclude(r => r.Listing)
+            .ThenInclude(l => l.Category)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync();
+
+        return refunds.Select(RefundRequestMapper.Map).ToList();
+    }
+
+    public async Task<RefundRequestUpdateResult> UpdateRefundRequestStatusAsync(int refundId, UpdateStatusRequest request)
+    {
+        var newStatus = request.Status.Trim().ToLowerInvariant();
+
+        // Mock semantics: only "approved" / "rejected" are accepted (400 otherwise).
+        if (newStatus is not ("approved" or "rejected"))
+            return new RefundRequestUpdateResult { Error = "invalid_status" };
+
+        var refund = await _context.Refunds.FindAsync(refundId);
+        if (refund == null)
+            return new RefundRequestUpdateResult { Error = "not_found" };
+
+        // Unset status counts as "pending" (legacy rows created before this field was normalized).
+        if (!string.IsNullOrEmpty(refund.Status) && !refund.Status.Equals("pending", StringComparison.OrdinalIgnoreCase))
+            return new RefundRequestUpdateResult { Error = "already_reviewed" };
+
+        refund.Status = newStatus;
+        refund.ProcessedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        return new RefundRequestUpdateResult { Refund = RefundRequestMapper.Map(refund) };
     }
 
     // ── Private helpers ─────────────────────────────────────────────────

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Rentify_Project_api.Data;
@@ -6,6 +7,7 @@ using Rentify_Project_api.Models;
 namespace Rentify_Project_api.Controllers;
 
 [ApiController]
+[Authorize("AdminOnly")]
 [Route("api/[controller]")]
 public class CustomersController : ControllerBase
 {
