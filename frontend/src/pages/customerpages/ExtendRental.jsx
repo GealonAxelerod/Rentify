@@ -5,6 +5,7 @@ import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
 import RentifyModal from '../../components/RentifyModal';
 import { createExtensionRequest } from '../../lib/extensionRequests';
+import { getPaymentDetailsForSubtotal, PAYMENT_METHODS } from './Reserve';
 import './ExtendRental.css';
 
 export default function ExtendRental({ rentalId, onClose } = {}) {
@@ -70,57 +71,23 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
     : 0;
   const totalPrice = totalDays > 0 && item ? totalDays * Number(item.price) : 0;
 
-  const getPaymentDetails = (method) => {
-    const subtotal = totalPrice;
-    let serviceFee = 0;
-    let tax = 0;
-    let label = '';
-    let icon = null;
-    let description = '';
-
-    switch (method) {
-      case 'cod':
-        // COD: No service fee (F2F pickup), Insurance fee (tax) = 5%
-        serviceFee = 0;
-        tax = subtotal * 0.05;
-        label = 'Cash on Delivery (COD)';
-        icon = <Truck size={20} />;
-        description = 'Face-to-face pickup • No delivery fee • 5% Damage Insurance';
-        break;
-      case 'gcash':
-        // E-Wallets: 10% delivery fee + 8% tax
-        serviceFee = subtotal * 0.10;
-        tax = subtotal * 0.08;
-        label = 'GCash';
-        icon = <Smartphone size={20} />;
-        description = 'Home delivery • 10% Service fee • 8% Tax';
-        break;
-      case 'paymaya':
-        serviceFee = subtotal * 0.10;
-        tax = subtotal * 0.08;
-        label = 'PayMaya';
-        icon = <Smartphone size={20} />;
-        description = 'Home delivery • 10% Service fee • 8% Tax';
-        break;
-      case 'gotyme':
-        serviceFee = subtotal * 0.10;
-        tax = subtotal * 0.08;
-        label = 'GoTyme';
-        icon = <Wallet size={20} />;
-        description = 'Home delivery • 10% Service fee • 8% Tax';
-        break;
-      default:
-        serviceFee = subtotal * 0.10;
-        tax = subtotal * 0.08;
-        label = 'GCash';
-        icon = <Smartphone size={20} />;
-        description = 'Home delivery • 10% Service fee • 8% Tax';
-    }
-
-    return { subtotal, serviceFee, tax, total: subtotal + serviceFee + tax, label, icon, description };
+  // Derive icon and label from the shared PAYMENT_METHODS list; fee
+  // calculation delegates to Reserve's getPaymentDetailsForSubtotal.
+  const paymentMethodMeta = PAYMENT_METHODS.find(m => m.id === paymentMethod) || PAYMENT_METHODS[0];
+  const paymentIcon = paymentMethodMeta.icon === 'truck'
+    ? <Truck size={20} />
+    : paymentMethodMeta.icon === 'wallet'
+      ? <Wallet size={20} />
+      : <Smartphone size={20} />;
+  const rawDetails = getPaymentDetailsForSubtotal(paymentMethod, totalPrice);
+  const paymentDetails = {
+    ...rawDetails,
+    // Alias damageInsurance to tax so existing render references keep working.
+    tax: rawDetails.damageInsurance,
+    label: paymentMethodMeta.label,
+    icon: paymentIcon,
+    description: paymentMethodMeta.desc,
   };
-
-  const paymentDetails = getPaymentDetails(paymentMethod);
 
   const handleExtend = async () => {
     if (!user?.id) {
@@ -523,12 +490,12 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
           <div>
             <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Payment Method</h3>
 
-            {[
-              { id: 'gcash', label: 'GCash', icon: <Smartphone size={20} />, desc: 'Home delivery • 10% Service fee • 8% Tax' },
-              { id: 'paymaya', label: 'PayMaya', icon: <Smartphone size={20} />, desc: 'Home delivery • 10% Service fee • 8% Tax' },
-              { id: 'gotyme', label: 'GoTyme', icon: <Wallet size={20} />, desc: 'Home delivery • 10% Service fee • 8% Tax' },
-              { id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} />, desc: 'Face-to-face pickup • No delivery fee • 5% Damage Insurance' },
-            ].map(method => {
+            {PAYMENT_METHODS.map(method => {
+              const icon = method.icon === 'truck'
+                ? <Truck size={20} />
+                : method.icon === 'wallet'
+                  ? <Wallet size={20} />
+                  : <Smartphone size={20} />;
               return (
                 <button
                   key={method.id}
@@ -552,7 +519,7 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
                     color: paymentMethod === method.id ? 'var(--accent)' : 'var(--ink-3)',
                     flexShrink: 0,
                   }}>
-                    {method.icon}
+                    {icon}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

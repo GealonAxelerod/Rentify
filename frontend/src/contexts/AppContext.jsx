@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { mockItems, mockNotifications, mockRentals } from '../data/mockData';
-import { apiFetch, isDemoMode } from '../lib/api';
+import { apiFetch, isDemoMode, readStoredArray } from '../lib/api';
 import { getApiErrorMessage } from '../lib/apiErrors';
 
 const AppContext = createContext();
@@ -66,21 +66,12 @@ const upsertLoginLog = (email, field, value) => {
 
 const readStoredFavorites = () => {
   if (!isDemoMode) return new Set();
-  try {
-    const saved = JSON.parse(localStorage.getItem('rentify_demo_favorites') || '[]');
-    return new Set(Array.isArray(saved) ? saved : []);
-  } catch {
-    return new Set();
-  }
+  const saved = readStoredArray('rentify_demo_favorites');
+  return new Set(Array.isArray(saved) ? saved : []);
 };
 const readStoredRentals = () => {
   if (!isDemoMode) return [];
-  try {
-    const saved = JSON.parse(localStorage.getItem('rentify_demo_rentals') || '[]');
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
+  return readStoredArray('rentify_demo_rentals');
 };
 const readStoredRentalUpdates = () => {
   if (!isDemoMode) return {};
@@ -91,14 +82,7 @@ const readStoredRentalUpdates = () => {
     return {};
   }
 };
-const readStoredCart = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem('rentify_cart') || '[]');
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-};
+const readStoredCart = () => readStoredArray('rentify_cart');
 
 export function AppProvider({ children }) {
   const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getStoredUser()) && isTokenValid());

@@ -3,6 +3,7 @@ import { Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../../components/AuthLayout'
 import { apiFetch } from '../../lib/api'
+import { getApiErrorMessage } from '../../lib/apiErrors'
 
 function readResetSession() {
   try {
@@ -50,8 +51,8 @@ export default function ResetPassword() {
           confirmPassword,
         }),
       })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'Unable to reset your password.')
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Unable to reset your password.'))
+      const data = await response.json().catch(() => ({}))
       setMessage(data.message)
       setNewPassword('')
       setConfirmPassword('')

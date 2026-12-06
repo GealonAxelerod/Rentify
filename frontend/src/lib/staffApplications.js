@@ -1,4 +1,4 @@
-import { createDemoStaffAccount } from './api'
+import { createDemoStaffAccount, readStoredArray, upsertDemoUser } from './api'
 
 // ── Demo staff applications ───────────────────────────────────────────────
 // Mirrors the admin approval pipeline from the reference design: a customer
@@ -6,16 +6,8 @@ import { createDemoStaffAccount } from './api'
 // or rejects it, and approval issues a one-time staff code that the
 // applicant signs in with on the shared sign-in form.
 const staffApplicationsKey = 'rentify_demo_staff_applications'
-const demoUsersKey = 'rentify_demo_users'
 
-const readApplications = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(staffApplicationsKey) || '[]')
-    return Array.isArray(saved) ? saved : []
-  } catch {
-    return []
-  }
-}
+const readApplications = () => readStoredArray(staffApplicationsKey)
 
 const writeApplications = applications => {
   try {
@@ -24,28 +16,6 @@ const writeApplications = applications => {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('rentify:staff-applications-updated'))
   }
-}
-
-// Also upserts the applicant into the demo customer registry (skip when the
-// email already exists) so the shared sign-in form recognizes the email.
-const upsertDemoUser = ({ name, email }) => {
-  const normalizedEmail = email.trim().toLowerCase()
-  let users = []
-  try {
-    const saved = JSON.parse(localStorage.getItem(demoUsersKey) || '[]')
-    if (Array.isArray(saved)) users = saved
-  } catch { /* fall through */ }
-  if (users.some(user => user.email === normalizedEmail)) return
-  const user = {
-    id: Date.now(),
-    name: name.trim(),
-    email: normalizedEmail,
-    location: 'San Francisco, CA',
-    avatar: name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase(),
-  }
-  try {
-    localStorage.setItem(demoUsersKey, JSON.stringify([...users, user]))
-  } catch { /* storage unavailable */ }
 }
 
 export function getAdminStaffApplications() {

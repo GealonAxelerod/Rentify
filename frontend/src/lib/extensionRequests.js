@@ -1,13 +1,13 @@
+import { readStoredArray } from './api.js';
+
 const extensionRequestsKey = 'rentify_demo_extension_requests';
 
 const readRequests = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(extensionRequestsKey) || '[]');
-    if (!Array.isArray(saved)) throw new Error('Saved extension request data is invalid.');
-    return saved;
-  } catch (error) {
-    throw new Error(`Unable to read extension requests: ${error.message}`);
-  }
+  const saved = readStoredArray(extensionRequestsKey);
+  // readStoredArray already falls back to [] on parse failure; re-validate
+  // the shape here because corrupt non-array values would still reach callers.
+  if (!Array.isArray(saved)) throw new Error('Saved extension request data is invalid.');
+  return saved;
 };
 
 const writeRequests = requests => {

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import AuthLayout from '../../components/AuthLayout'
 import { apiFetch, isDemoMode } from '../../lib/api'
+import { getApiErrorMessage } from '../../lib/apiErrors'
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
@@ -22,8 +23,8 @@ export default function ForgotPassword() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim() }),
       })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'Unable to request a password reset.')
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Unable to request a password reset.'))
+      const data = await response.json().catch(() => ({}))
       setMessage(data.message || 'If that email exists, a reset code has been sent.')
       // Demo mode sends no real email, so offer a shortcut straight to step 2.
       if (isDemoMode) navigate(`/verify-reset-code?email=${encodeURIComponent(email.trim())}`)

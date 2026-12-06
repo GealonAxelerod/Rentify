@@ -26,6 +26,29 @@ function readStoredArray(key) {
   }
 }
 
+// Exported so other demo modules (staffApplications, staffMessages) can
+// share one implementation instead of duplicating it.
+export { readStoredArray }
+
+// Upserts a user into the shared demo customer registry. Skips if the
+// email already exists so sign-in forms always recognise the address.
+export function upsertDemoUser({ name, email }) {
+  const normalizedEmail = (email || '').trim().toLowerCase()
+  if (!normalizedEmail) return
+  const users = readStoredArray(demoUsersKey)
+  if (users.some(u => u.email === normalizedEmail)) return
+  const user = {
+    id: Date.now(),
+    name: (name || '').trim(),
+    email: normalizedEmail,
+    location: 'San Francisco, CA',
+    avatar: (name || '').trim().split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase(),
+  }
+  try {
+    localStorage.setItem(demoUsersKey, JSON.stringify([...users, user]))
+  } catch { /* storage unavailable */ }
+}
+
 function getDemoUser(email) {
   const normalizedEmail = email.trim().toLowerCase()
   return readStoredArray(demoUsersKey).find(user => user.email === normalizedEmail)

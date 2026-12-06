@@ -1,10 +1,11 @@
+import { readStoredArray, upsertDemoUser } from './api'
+
 // ── Demo staff complaint messaging ───────────────────────────────────────
 // Customers with a complaint reach out to staff; staff read and reply from
 // the /staff/messages inbox. Mirrors the staffApplications.js pattern: a
 // localStorage key plus a custom window event so in-app updates propagate
 // live between the customer side and the staff side.
 const staffMessagesKey = 'rentify_demo_staff_messages'
-const demoUsersKey = 'rentify_demo_users'
 
 const readThreads = () => {
   try {
@@ -21,28 +22,6 @@ const writeThreads = threads => {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('rentify:staff-messages-updated'))
   }
-}
-
-// Upserts the customer into the demo user registry (skips existing emails)
-// so the shared sign-in form recognizes the customer's email.
-const upsertDemoUser = ({ name, email }) => {
-  const normalizedEmail = email.trim().toLowerCase()
-  let users = []
-  try {
-    const saved = JSON.parse(localStorage.getItem(demoUsersKey) || '[]')
-    if (Array.isArray(saved)) users = saved
-  } catch { /* fall through */ }
-  if (users.some(user => user.email === normalizedEmail)) return
-  const user = {
-    id: Date.now(),
-    name: name.trim(),
-    email: normalizedEmail,
-    location: 'San Francisco, CA',
-    avatar: name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase(),
-  }
-  try {
-    localStorage.setItem(demoUsersKey, JSON.stringify([...users, user]))
-  } catch { /* storage unavailable */ }
 }
 
 // Seed complaint threads, in case storage has never been written yet.

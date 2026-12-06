@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { KeyRound, Mail } from 'lucide-react'
 import AuthLayout from '../../components/AuthLayout'
 import { apiFetch } from '../../lib/api'
+import { getApiErrorMessage } from '../../lib/apiErrors'
 
 export default function VerifyResetCode() {
   const [searchParams] = useSearchParams()
@@ -26,8 +27,8 @@ export default function VerifyResetCode() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), code: code.trim() }),
       })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'Invalid or expired code.')
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Invalid or expired code.'))
+      const data = await response.json().catch(() => ({}))
       setMessage(data.message)
       try {
         sessionStorage.setItem('rentify_reset_session', JSON.stringify({ email: email.trim(), code: code.trim() }))

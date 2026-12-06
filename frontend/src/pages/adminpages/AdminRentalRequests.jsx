@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { apiFetch } from '../../lib/api'
+import { getApiErrorMessage } from '../../lib/apiErrors'
 import { getAdminExtensionRequests, reviewExtensionRequest } from '../../lib/extensionRequests'
 import { useApp } from '../../contexts/AppContext'
 import './AdminRentalRequests.css'
@@ -80,8 +81,8 @@ export default function AdminRentalRequests() {
     setRefundError('')
     try {
       const response = await apiFetch('/api/admin/refund-requests')
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Failed to load refund requests'))
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Failed to load refund requests')
       if (!Array.isArray(data)) throw new Error('Refund request data is invalid')
       setRefundRequests(data)
     } catch (err) {
@@ -180,8 +181,8 @@ export default function AdminRentalRequests() {
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
         body: JSON.stringify({ status }),
       })
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Unable to update refund request'))
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Unable to update refund request')
       setRefundRequests(previous => previous.map(request => request.id === id ? data : request))
     } catch (err) {
       setRefundError(err.message || 'Unable to update refund request')
