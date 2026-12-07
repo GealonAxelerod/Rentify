@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Eye, EyeOff, Clock, CheckCircle } from 'lucide-react';
 import SettingsPageHeader from './SettingsPageHeader';
+import { apiFetch, isDemoMode } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
 
 export default function ActivityStatus() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
   const [status, setStatus] = useState('on'); // on, off
   const [customMessage, setCustomMessage] = useState('Online now');
   const [_showInput, setShowInput] = useState(false);
@@ -13,11 +16,30 @@ export default function ActivityStatus() {
   const [visibility, setVisibility] = useState('everyone');
 
   const handleSave = async () => {
+    setError('');
     setSaving(true);
-    await new Promise(r => setTimeout(r, 800));
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    try {
+      if (!isDemoMode) {
+        const response = await apiFetch('/api/user/activity-status', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            status,
+            customMessage: status === 'on' ? (inputValue || customMessage) : null,
+            visibility,
+          }),
+        });
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response, 'Failed to save status.'));
+        }
+      }
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      setError(err.message || 'Failed to save status.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const quickMessages = [
@@ -268,6 +290,7 @@ export default function ActivityStatus() {
         <button className="btn-primary" onClick={handleSave} disabled={saving} style={{ width: '100%' }}>
           {saving ? 'Saving...' : 'Save Preferences'}
         </button>
+        {error && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 8, textAlign: 'center' }}>{error}</p>}
 
         <div style={{ height: 100 }} />
       </div>

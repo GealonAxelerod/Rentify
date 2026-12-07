@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Star, ChevronLeft, CheckCircle, Image, XCircle } from 'lucide-react';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
+import { apiFetch, isDemoMode } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
 
 export default function ReturnReview() {
   const { id } = useParams();
@@ -28,21 +30,39 @@ export default function ReturnReview() {
   const handleSubmitReview = async () => {
     if (rating === 0) return;
     setSubmitting(true);
-    await new Promise(r => setTimeout(r, 1000));
-
-    // Mark rental as rated in context (demo mode persistence)
-    if (rental) {
-      updateRental(rental.id, { rated: true });
+    try {
+      if (!isDemoMode) {
+        const response = await apiFetch(`/api/rentals/${rental.id}/review`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            rating,
+            reviewText,
+            detailedRatings,
+            photos,
+          }),
+        });
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response, 'Failed to submit review.'));
+        }
+      }
+      // Update context (works in both real and demo mode)
+      if (rental) {
+        updateRental(rental.id, { rated: true });
+      }
+      addNotification({
+        type: 'review_submitted',
+        title: 'Review Submitted',
+        message: `Your review for ${item?.title} has been posted.`,
+      });
+      navigate('/my-rentals');
+    } catch (err) {
+      // Surface the error on the button area; don't navigate away
+      setSubmitting(false);
+      // Re-throw so React's error boundary can catch truly unexpected errors
+      // For user-facing errors we keep it inline:
+      alert(err.message || 'Failed to submit review. Please try again.');
     }
-
-    addNotification({
-      type: 'review_submitted',
-      title: 'Review Submitted',
-      message: `Your review for ${item?.title} has been posted.`,
-    });
-
-    setSubmitting(false);
-    navigate('/my-rentals');
   };
 
   const handleReturnConfirm = () => {

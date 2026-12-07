@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Eye, Globe, Lock, CheckCircle, ChevronRight } from 'lucide-react';
 import SettingsPageHeader from './SettingsPageHeader';
+import { apiFetch, isDemoMode } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
 
 export default function PrivacySettings() {
   const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const [privacy, setPrivacy] = useState({
     profileVisibility: 'public', // public, friends, private
@@ -20,10 +24,27 @@ export default function PrivacySettings() {
     personalizedAds: false,
   });
 
-  const _handleSave = async () => {
-    await new Promise(r => setTimeout(r, 800));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+  const handleSave = async () => {
+    setError('');
+    setSaving(true);
+    try {
+      if (!isDemoMode) {
+        const response = await apiFetch('/api/user/privacy-settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(privacy),
+        });
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response, 'Failed to save privacy settings.'));
+        }
+      }
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      setError(err.message || 'Failed to save privacy settings.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -330,6 +351,11 @@ export default function PrivacySettings() {
             <ChevronRight size={20} color="var(--ink-4)" />
           </button>
         </div>
+
+        <button className="btn-primary" onClick={handleSave} disabled={saving} style={{ width: '100%', marginTop: 8 }}>
+          {saving ? 'Saving...' : 'Save Privacy Settings'}
+        </button>
+        {error && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 8, textAlign: 'center' }}>{error}</p>}
 
         <div style={{ height: 100 }} />
       </div>

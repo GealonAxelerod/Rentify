@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { User, Mail, MapPin, Camera, CheckCircle, X } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import BackButton from '../../components/BackButton';
+import { apiFetch, isDemoMode } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
 import './PersonalInfo.css';
 
 export default function PersonalInfo() {
@@ -16,6 +18,7 @@ export default function PersonalInfo() {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [profileImage, setProfileImage] = useState(user?.profileImage || '');
 
   // Initialize profile from user context
@@ -68,37 +71,58 @@ export default function PersonalInfo() {
 
   const handleSave = async () => {
     setSaving(true);
-    await new Promise(r => setTimeout(r, 1000));
-
-    // Update user in context (demo mode persistence via localStorage in AppContext)
-    const updatedUser = {
-      ...user,
-      name: profile.fullName,
-      username: profile.username,
-      bio: profile.bio,
-      email: profile.email,
-      phone: profile.phone,
-      location: profile.location,
-      avatar: profile.avatar,
-      profileImage,
-    };
-    setUser(updatedUser);
-    updateUser({
-      name: profile.fullName,
-      email: profile.email,
-      phone: profile.phone,
-      location: profile.location,
-      profileImage,
-    });
-
-    setSaving(false);
-    setSaved(true);
-    addNotification({
-      type: 'profile_updated',
-      title: 'Profile Updated',
-      message: 'Your personal information has been saved.',
-    });
-    setTimeout(() => setSaved(false), 2000);
+    setSaveError('');
+    try {
+      if (!isDemoMode) {
+        const response = await apiFetch('/api/auth/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: profile.fullName,
+            email: profile.email,
+            phone: profile.phone,
+            location: profile.location,
+            username: profile.username,
+            bio: profile.bio,
+            profileImage,
+          }),
+        });
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response, 'Failed to save profile.'));
+        }
+      }
+      // Update context (works in both real and demo mode)
+      const updatedUser = {
+        ...user,
+        name: profile.fullName,
+        username: profile.username,
+        bio: profile.bio,
+        email: profile.email,
+        phone: profile.phone,
+        location: profile.location,
+        avatar: profile.avatar,
+        profileImage,
+      };
+      setUser(updatedUser);
+      updateUser({
+        name: profile.fullName,
+        email: profile.email,
+        phone: profile.phone,
+        location: profile.location,
+        profileImage,
+      });
+      setSaved(true);
+      addNotification({
+        type: 'profile_updated',
+        title: 'Profile Updated',
+        message: 'Your personal information has been saved.',
+      });
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      setSaveError(err.message || 'Failed to save profile.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAvatarUpload = () => {
@@ -152,6 +176,11 @@ export default function PersonalInfo() {
         {saved && (
           <div className="personal-info-toast" role="status" aria-live="polite">
             <CheckCircle size={18} aria-hidden="true" /> Changes saved
+          </div>
+        )}
+        {saveError && (
+          <div className="personal-info-toast" role="alert" style={{ background: 'var(--danger-soft)', color: 'var(--danger)', border: '1px solid var(--danger-line)' }}>
+            {saveError}
           </div>
         )}
 

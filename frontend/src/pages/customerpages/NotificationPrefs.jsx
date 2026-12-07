@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Bell, Mail, Smartphone, CheckCircle, Clock } from 'lucide-react';
 import SettingsPageHeader from './SettingsPageHeader';
+import { apiFetch, isDemoMode } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
 
 export default function NotificationPrefs() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
   const [quietStart, setQuietStart] = useState('22:00');
   const [quietEnd, setQuietEnd] = useState('08:00');
 
@@ -25,11 +28,26 @@ export default function NotificationPrefs() {
   });
 
   const handleSave = async () => {
+    setError('');
     setSaving(true);
-    await new Promise(r => setTimeout(r, 800));
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    try {
+      if (!isDemoMode) {
+        const response = await apiFetch('/api/user/notification-preferences', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...prefs, quietHours: { start: quietStart, end: quietEnd } }),
+        });
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response, 'Failed to save preferences.'));
+        }
+      }
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err) {
+      setError(err.message || 'Failed to save preferences.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const sections = [
@@ -167,6 +185,7 @@ export default function NotificationPrefs() {
         <button className="btn-primary notification-save-button" onClick={handleSave} disabled={saving}>
           {saving ? 'Saving...' : 'Save Preferences'}
         </button>
+        {error && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 8, textAlign: 'center' }}>{error}</p>}
       </main>
     </div>
   );

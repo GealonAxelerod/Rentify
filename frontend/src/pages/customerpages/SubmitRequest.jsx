@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Send, CheckCircle, Loader2, Paperclip, X, FileText } from 'lucide-react';
+import { apiFetch, isDemoMode } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
 
 const categories = [
   { id: 'booking', label: 'Booking issue' },
@@ -48,9 +50,23 @@ export default function SubmitRequest() {
     }
     setError('');
     setSending(true);
-    await new Promise(r => setTimeout(r, 1200));
-    setSending(false);
-    setSent(true);
+    try {
+      if (!isDemoMode) {
+        const response = await apiFetch('/api/support/requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category, subject, message }),
+        });
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response, 'Failed to send request.'));
+        }
+      }
+      setSent(true);
+    } catch (err) {
+      setError(err.message || 'Failed to send request. Please try again.');
+    } finally {
+      setSending(false);
+    }
   };
 
   if (sent) {
