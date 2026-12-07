@@ -19,6 +19,7 @@ export default function Rentals() {
     owner: "",
     price: "",
     status: "Pending",
+    features: "",
   });
 
   useEffect(() => {
@@ -123,6 +124,11 @@ export default function Rentals() {
           pricePeriod: '/day',
           isFeatured: false,
           isActive: true,
+          features: newListing.features
+            .split(',')
+            .map((f) => f.trim())
+            .filter(Boolean)
+            .slice(0, 4),
         }),
       })
       if (!response.ok) {
@@ -141,7 +147,7 @@ export default function Rentals() {
       await uploadImages(createdId)
     }
 
-    setNewListing({ item: '', owner: '', price: '', status: 'Pending' })
+    setNewListing({ item: '', owner: '', price: '', status: 'Pending', features: '' })
     setImageFiles([])
     setImagePreviews([])
     setImageError('')
@@ -204,13 +210,13 @@ export default function Rentals() {
       </div>
 
       <button className="primary" onClick={() => setShowAddForm(true)}>
-        + New to List
+        + Add listing
       </button>
 
       {showAddForm && (
       <div className="rentals-modal-overlay">
         <div className="rentals-form-panel">
-          <h2>New to List</h2>
+          <h2>Add New Listing</h2>
 
           <form onSubmit={handleAddListing}>
             <label>Item Name</label>
@@ -257,6 +263,19 @@ export default function Rentals() {
               <option>Approved</option>
               <option>Rejected</option>
             </select>
+
+            <label>Features <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: '12px' }}>optional</span></label>
+            <input
+              type="text"
+              placeholder="Comma separated, e.g. High quality, Good condition, Available now"
+              value={newListing.features}
+              onChange={(e) =>
+                setNewListing({ ...newListing, features: e.target.value })
+              }
+            />
+            <p style={{ fontSize: '12px', color: 'var(--ink-3)', marginTop: 4, marginBottom: 0 }}>
+              Up to 4 features are shown on the listing card.
+            </p>
 
             <label>Images <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: '12px' }}>optional</span></label>
             <input

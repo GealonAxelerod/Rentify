@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Rentify_Project-api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1874e6c1bcd85bfbd3bad8bb00806676fdcb4f47")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+502c7ce12d3d4cc0549eef39df9bce37797d251e")]
 [assembly: System.Reflection.AssemblyProductAttribute("Rentify_Project-api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Rentify_Project-api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

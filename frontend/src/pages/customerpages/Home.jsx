@@ -115,7 +115,7 @@ export default function Home() {
 
       <section className="home-section">
         <div className="home-section-heading">
-          <h2>Nearby listings</h2>
+          <h2>New to List</h2>
           <button onClick={() => navigate('/search')}>See all <span aria-hidden="true">→</span></button>
         </div>
         <div className="rental-grid">

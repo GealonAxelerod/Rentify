@@ -1,5 +1,6 @@
 import { useState, Fragment, useEffect } from 'react';
-import { Clock, CheckCircle, XCircle, CalendarDays, RefreshCw, FileText, Eye, AlertCircle, Check, Star } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, CalendarDays, RefreshCw, FileText, Eye, AlertCircle, Check, Star, ShieldCheck, Barcode, Copy } from 'lucide-react';
+import { QRCodeCanvas } from 'qrcode.react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import { apiFetch } from '../../lib/api';
@@ -37,6 +38,7 @@ export default function MyRentals() {
   const [cancelError, setCancelError] = useState('');
   const [cancelling, setCancelling] = useState(false);
   const [receiptRental, setReceiptRental] = useState(null);
+  const [receiptCopied, setReceiptCopied] = useState(false);
   const [statusModalRental, setStatusModalRental] = useState(null);
   const [extendRentalId, setExtendRentalId] = useState(null);
   const [reviewModalRental, setReviewModalRental] = useState(null);
@@ -416,6 +418,21 @@ export default function MyRentals() {
 
   const receiptDayCount = receiptRental ? daysBetween(receiptRental) : null;
   const receiptUnitPrice = receiptDayCount && receiptRental ? (receiptRental.total / receiptDayCount) : null;
+  const receiptTracking = receiptRental?.trackingNumber || (receiptRental ? `BK-${receiptRental.id}` : null);
+  const receiptQrValue = receiptRental
+    ? `RENTIFY VERIFY\n${receiptRental.item}\nREF: ${receiptTracking}`
+    : null;
+  const copyReceiptTracking = async () => {
+    if (!receiptTracking) return;
+    try {
+      await navigator.clipboard.writeText(receiptTracking);
+      setReceiptCopied(true);
+      setTimeout(() => setReceiptCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable — the number is still visible for manual entry.
+    }
+  };
+
   const reviewRecord = reviewModalRental
     ? rentalReviews.find(review => String(review.rentalId) === String(reviewModalRental.id)) || reviewModalRental.review || null
     : null;
@@ -1050,6 +1067,58 @@ export default function MyRentals() {
                   {receiptDayCount} day{receiptDayCount === 1 ? '' : 's'} × ₱{receiptUnitPrice.toFixed(2)}/day
                 </p>
               )}
+              <div style={{
+                marginTop: 14, padding: 14,
+                background: 'var(--accent-soft)', borderRadius: 12,
+                border: '1px solid var(--accent-line)',
+              }}>
+                <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+                  <div style={{
+                    background: '#ffffff', borderRadius: 10, padding: 8,
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.12)', flexShrink: 0,
+                  }}>
+                    <QRCodeCanvas value={receiptQrValue} size={110} level="M" />
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 6 }}>
+                      <ShieldCheck size={15} color="var(--accent)" />
+                      <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-1)' }}>Verified Rental</span>
+                    </div>
+                    <p style={{ fontSize: 11, color: 'var(--ink-3)', lineHeight: 1.55, marginBottom: 10 }}>
+                      Scan this code or quote the reference number to staff for proof of completion.
+                    </p>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <div style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 6,
+                        background: 'var(--surface)', borderRadius: 8, padding: '6px 10px',
+                        border: '1px solid var(--line-1)',
+                      }}>
+                        <Barcode size={13} color="var(--accent)" />
+                        <span style={{
+                          fontSize: 12, fontWeight: 700, color: 'var(--ink-1)',
+                          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                          letterSpacing: 0.3, wordBreak: 'break-all',
+                        }}>
+                          {receiptTracking}
+                        </span>
+                      </div>
+                      <button
+                        onClick={copyReceiptTracking}
+                        aria-label="Copy tracking number"
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                          background: 'var(--surface)', border: '1px solid var(--line-1)', borderRadius: 8,
+                          padding: '6px 10px', fontSize: 11, fontWeight: 600, color: 'var(--ink-2)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {receiptCopied ? <Check size={13} color="var(--success)" /> : <Copy size={13} />}
+                        {receiptCopied ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <button className="my-rental-review-cancel my-rental-modal-secondary my-rental-modal-full-width" onClick={() => setReceiptRental(null)}>
                 Close
               </button>

@@ -458,10 +458,10 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
                 <AlertCircle size={18} color="var(--accent)" style={{ flexShrink: 0, marginTop: 1 }} />
                 <div>
                   <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)', marginBottom: 4 }}>
-                    Rentify Admin approval required
+                    Rentify staff approval required
                   </p>
                   <p style={{ fontSize: 12, color: 'var(--ink-3)' }}>
-                    This extension request will be sent to the Rentify Admin for approval. Your rental continues until a decision is made.
+                    This extension request will be sent to Rentify staff for approval. Your rental continues until a decision is made.
                   </p>
                 </div>
               </div>
@@ -607,7 +607,7 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
         maxWidth="420px"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.55 }}>
-          <p><strong>1. Approval required.</strong> Extensions are subject to Rentify Admin and owner approval. No charge is made until the extension is approved.</p>
+          <p><strong>1. Approval required.</strong> Extensions are subject to Rentify staff and owner approval. No charge is made until the extension is approved.</p>
           <p><strong>2. Dates.</strong> Your original pickup and return dates remain in effect until the extension is approved. The new return date is added only on approval.</p>
           <p><strong>3. Rate lock.</strong> The rate you see is applied for the extension period. It is not charged to you until approval.</p>
           <p><strong>4. Conditions.</strong> The item must be returned in the same condition described at the original booking. Damage beyond normal wear is billed separately.</p>

@@ -449,6 +449,7 @@ async function mockApiFetch(url, options = {}) {
       pricePeriod: body.pricePeriod || '/day',
       isFeatured: false,
       isActive: true,
+      features: Array.isArray(body.features) && body.features.length > 0 ? body.features.slice(0, 4) : undefined,
     }
     return jsonResponse(item, 201)
   }
