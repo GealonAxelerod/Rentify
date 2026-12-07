@@ -258,9 +258,10 @@ export default function Reserve() {
         endDate: dates.end,
         total: booking.total,
         status: booking.status,
+        trackingNumber: booking.trackingNumber,
       });
       navigate(`/booking-confirmation/${id}`, {
-        state: { total: booking.total, startDate: dates.start, endDate: dates.end, bookingId: booking.id },
+        state: { total: booking.total, startDate: dates.start, endDate: dates.end, bookingId: booking.id, trackingNumber: booking.trackingNumber },
       });
     } catch (error) {
       setBookingError(error.message || 'Unable to save this reservation. Please try again.');

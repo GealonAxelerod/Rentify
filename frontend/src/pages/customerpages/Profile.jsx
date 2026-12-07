@@ -1,5 +1,5 @@
 import { useRef, useState, useMemo, useEffect } from 'react';
-import { Camera, User, Mail, MapPin, Calendar, CalendarDays, Edit2, Shield, Bell, LogOut, Trash2, Check, Heart, ChevronRight, Settings, IdCard } from 'lucide-react';
+import { Camera, User, Mail, MapPin, Phone, Calendar, CalendarDays, Edit2, Shield, Bell, LogOut, Trash2, Check, Heart, ChevronRight, Settings, IdCard } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import BackButton from '../../components/BackButton';
@@ -59,6 +59,37 @@ export default function Profile() {
     .slice(0, 2)
     .join('')
     .toUpperCase();
+
+  // Formats the phone for display so staff can reach owners. Recognizes
+  // PH formats (+63 / 09…) and renders them as "+63 XXX XXX XXX"; other
+  // values pass through unchanged.
+  const formatPhoneDisplay = (raw) => {
+    const value = (raw || '').trim();
+    if (!value) return '';
+    const digits = value.replace(/\D/g, '');
+    if (value.startsWith('+') && digits.startsWith('63')) {
+      const rest = digits.slice(2);
+      if (rest.length === 9 && rest.startsWith('9')) {
+        return `+63 ${rest.slice(0, 3)} ${rest.slice(3)}`;
+      }
+      return `+${digits}`;
+    }
+    if (digits.length === 11 && digits.startsWith('639')) {
+      return `+63 ${digits.slice(3, 6)} ${digits.slice(6)}`;
+    }
+    if (digits.length === 10 && digits.startsWith('09')) {
+      return `+63 ${digits.slice(1, 4)} ${digits.slice(4)}`;
+    }
+    return value;
+  };
+
+  // tel: link that dials correctly from a PH phone (09… → +63…).
+  const telHref = (raw) => {
+    const digits = (raw || '').replace(/\D/g, '');
+    if (!digits) return null;
+    if (digits.startsWith('0')) return `tel:+63${digits.slice(1)}`;
+    return `tel:${digits}`;
+  };
 
   const handleLogout = () => {
     logout();
@@ -176,9 +207,14 @@ export default function Profile() {
           {[
             { icon: User, label: 'Name', key: 'name' },
             { icon: Mail, label: 'Email', key: 'email' },
+            { icon: Phone, label: 'Phone', key: 'phone', isPhone: true },
             { icon: MapPin, label: 'Location', key: 'location' },
             { icon: Calendar, label: 'Member since', key: 'joined', readonly: true },
-          ].map(({ icon: Icon, label, key, readonly }) => (
+          ].map(({ icon: Icon, label, key, readonly, isPhone }) => {
+            const displayValue = isPhone
+              ? (profile[key] ? formatPhoneDisplay(profile[key]) : 'No phone number yet')
+              : profile[key];
+            return (
             <div className="profile-info-row" key={key}>
               <span className="profile-row-icon"><Icon size={18} aria-hidden="true" /></span>
               <div className="profile-info-copy">
@@ -189,9 +225,19 @@ export default function Profile() {
                   onChange={e => setProfile(prev => ({ ...prev, [key]: e.target.value }))}
                   className="input-field profile-info-input"
                   aria-label={label}
+                  type={isPhone ? 'tel' : 'text'}
+                  placeholder={isPhone ? '+63 917 123 4567' : label}
                 />
+              ) : isPhone && profile[key] ? (
+                <a
+                  className="profile-info-value"
+                  style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}
+                  href={telHref(profile[key])}
+                >
+                  {displayValue}
+                </a>
               ) : (
-                <span className="profile-info-value">{profile[key]}</span>
+                <span className="profile-info-value">{displayValue}</span>
               )}
               </div>
               {!editMode && !readonly && (
@@ -205,7 +251,8 @@ export default function Profile() {
                 </button>
               )}
             </div>
-          ))}
+          );
+          })}
         </div>
       </section>
 

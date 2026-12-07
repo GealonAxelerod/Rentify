@@ -60,6 +60,7 @@ export default function Checkout() {
           endDate: dates.end,
           total: booking.total,
           status: booking.status,
+          trackingNumber: booking.trackingNumber,
         });
       });
 
@@ -72,6 +73,7 @@ export default function Checkout() {
           startDate: dates.start,
           endDate: dates.end,
           bookingId: data.rentals[0].id,
+          trackingNumber: data.rentals.map(b => b.trackingNumber).filter(Boolean),
           itemCount: cart.length,
         },
       });

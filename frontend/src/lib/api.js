@@ -265,6 +265,9 @@ async function mockApiFetch(url, options = {}) {
   }
 
   if (requestUrl.pathname === '/api/rentals' && method === 'POST') {
+    // Same shape the real API returns: each booking carries a unique
+    // tracking number (RT-<date>-<8 hex>) the receipt's QR code encodes.
+    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '')
     const rentals = (Array.isArray(body.items) ? body.items : []).map((item, index) => ({
       id: Date.now() + index,
       itemId: item.itemId,
@@ -273,6 +276,7 @@ async function mockApiFetch(url, options = {}) {
       status: 'submitted',
       paymentMethod: body.paymentMethod,
       total: 0,
+      trackingNumber: `RT-${day}-${Math.random().toString(16).slice(2, 10).toUpperCase()}`,
     }))
     return jsonResponse({ rentals }, 201)
   }

@@ -731,6 +731,15 @@ h3 { font-size: 17px; font-weight: 600; }
 .item-card-rent { display: flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; margin-top: auto; border: 1px solid var(--primary); border-radius: 8px; color: #FFFFFF; background: var(--primary); font-size: 13px; font-weight: 700; }
 .item-card-rent:hover:not(:disabled) { background: var(--highlight); border-color: var(--highlight); }
 .item-card-rent:disabled { cursor: not-allowed; opacity: .6; }
+.item-card-features { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.item-card-feature { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--ink-2); background: var(--accent-softer); font-size: 11px; font-weight: 600; cursor: pointer; }
+.item-card-feature:hover { border-color: var(--primary); color: var(--primary); }
+.item-card-feature-more { display: inline-flex; align-items: center; gap: 2px; padding: 3px 8px; border: 1px dashed var(--line-2); border-radius: 999px; color: var(--ink-3); background: transparent; font-size: 11px; font-weight: 600; cursor: pointer; }
+.item-card-feature-more:hover { color: var(--primary); }
+.item-card-status-dot { position: absolute; bottom: 10px; left: 12px; width: 10px; height: 10px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 3px rgba(34, 197, 94, .35); }
+.item-card-status-dot.is-inactive { background: var(--ink-4); box-shadow: 0 0 0 3px rgba(82, 103, 128, .3); }
+.item-card-feature:focus-visible,
+.item-card-feature-more:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .market-hero {
   display: grid;

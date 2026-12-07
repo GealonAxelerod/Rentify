@@ -204,13 +204,13 @@ export default function Rentals() {
       </div>
 
       <button className="primary" onClick={() => setShowAddForm(true)}>
-        + Add listing
+        + New to List
       </button>
 
       {showAddForm && (
       <div className="rentals-modal-overlay">
         <div className="rentals-form-panel">
-          <h2>Add New Listing</h2>
+          <h2>New to List</h2>
 
           <form onSubmit={handleAddListing}>
             <label>Item Name</label>

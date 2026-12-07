@@ -11,6 +11,13 @@ public class Rental
     public string? Status { get; set; }
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>
+    /// Unique, human-readable tracking number (e.g. "RT-20261207-A1B2C3D4")
+    /// printed on the booking receipt and its QR code, so staff and customers
+    /// can reference a specific booking by a number they can read out or type.
+    /// </summary>
+    public string? TrackingNumber { get; set; }
+
     // Navigation properties
     public Listing Listing { get; set; } = null!;
     public Customer Customer { get; set; } = null!;

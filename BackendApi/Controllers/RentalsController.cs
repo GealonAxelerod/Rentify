@@ -74,6 +74,12 @@ public class RentalsController : ControllerBase
 
             var total = days * listing.DailyRate;
 
+            // A tracking number the customer can read off the receipt (or its
+            // QR code) to reference this booking with staff. "RT-" is reserved
+            // for rentals (refund requests use "RF-").
+            var random = new Guid();
+            var trackingNumber = $"RT-{DateTime.UtcNow:yyyyMMdd}-{random.ToString("N")[..8].ToUpperInvariant()}";
+
             var rental = new Rental
             {
                 ListingId = item.ItemId,
@@ -81,7 +87,8 @@ public class RentalsController : ControllerBase
                 StartDate = item.StartDate,
                 EndDate = item.EndDate,
                 CreatedAt = DateTime.UtcNow,
-                Status = "submitted"
+                Status = "submitted",
+                TrackingNumber = trackingNumber
             };
             _context.Rentals.Add(rental);
             await _context.SaveChangesAsync(); // insert first so the generated RentalId is available
@@ -113,7 +120,8 @@ public class RentalsController : ControllerBase
                 rental.RentalId,
                 itemId = item.ItemId,
                 total,
-                rental.Status
+                rental.Status,
+                rental.TrackingNumber
             });
         }
 

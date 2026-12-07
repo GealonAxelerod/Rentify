@@ -549,6 +549,9 @@ namespace Rentify_Project_api.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<string>("TrackingNumber")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("RentalId");
 
                     b.HasIndex("CustomerUserId");

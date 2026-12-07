@@ -480,3 +480,7 @@ C:\Users\Xander\Rentify\backendApi\obj\Debug\net8.0\refint\Rentify_Project-api.d
 C:\Users\Xander\Rentify\backendApi\obj\Debug\net8.0\Rentify_Project-api.pdb
 C:\Users\Xander\Rentify\backendApi\obj\Debug\net8.0\Rentify_Project-api.genruntimeconfig.cache
 C:\Users\Xander\Rentify\backendApi\obj\Debug\net8.0\ref\Rentify_Project-api.dll
+C:\Users\Xander\Rentify_Project-api\BackendApi\bin\Debug\net8.0\appsettings.local.json
+C:\Users\Xander\Rentify_Project-api\BackendApi\bin\Debug\net8.0\Microsoft.Bcl.Cryptography.dll
+C:\Users\Xander\Rentify_Project-api\BackendApi\bin\Debug\net8.0\System.Formats.Asn1.dll
+C:\Users\Xander\Rentify_Project-api\BackendApi\obj\Debug\net8.0\Rentify_Project-api.sourcelink.json

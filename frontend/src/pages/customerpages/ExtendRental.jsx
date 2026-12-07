@@ -23,6 +23,7 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('gcash');
   const [processing, setProcessing] = useState(false);
   const [submissionError, setSubmissionError] = useState('');
@@ -260,6 +261,7 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
   ];
 
   return (
+    <>
     <RentifyModal
       title="Extend Rental"
       subtitle={item.title}
@@ -473,7 +475,15 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
                 style={{ width: 20, height: 20, accentColor: 'var(--accent)', marginTop: 2 }}
               />
               <span style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.5 }}>
-                I agree to the <a href="#" style={{ color: 'var(--accent)' }}>Rental Extension Terms</a>. Payment will be requested only if the extension is approved.
+                I agree to the{' '}
+                <button
+                  type="button"
+                  onClick={() => setTermsModalOpen(true)}
+                  style={{ color: 'var(--accent)', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 13 }}
+                >
+                  Rental Extension Terms
+                </button>
+                . Payment will be requested only if the extension is approved.
               </span>
             </label>
 
@@ -586,6 +596,33 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
 
       </div>
     </RentifyModal>
+
+    {termsModalOpen && (
+      <RentifyModal
+        title="Rental Extension Terms"
+        subtitle="Please read before agreeing"
+        icon={CheckCircle}
+        onClose={() => setTermsModalOpen(false)}
+        closeLabel="Close terms"
+        maxWidth="420px"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.55 }}>
+          <p><strong>1. Approval required.</strong> Extensions are subject to Rentify Admin and owner approval. No charge is made until the extension is approved.</p>
+          <p><strong>2. Dates.</strong> Your original pickup and return dates remain in effect until the extension is approved. The new return date is added only on approval.</p>
+          <p><strong>3. Rate lock.</strong> The rate you see is applied for the extension period. It is not charged to you until approval.</p>
+          <p><strong>4. Conditions.</strong> The item must be returned in the same condition described at the original booking. Damage beyond normal wear is billed separately.</p>
+          <p><strong>5. Cancellation.</strong> You may withdraw your extension request any time before approval at no cost.</p>
+        </div>
+        <button
+          className="btn-primary"
+          style={{ width: '100%', marginTop: 18 }}
+          onClick={() => { setAgreed(true); setTermsModalOpen(false); }}
+        >
+          Agree to Terms
+        </button>
+      </RentifyModal>
+    )}
+    </>
   );
 }
 
