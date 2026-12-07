@@ -30,8 +30,9 @@ export default function Landing() {
 
   const search = (event) => {
     event.preventDefault();
-    // Visitors must log in before accessing rental search
-    navigate('/login');
+    // Visitors must log in before searching; carry the query so Search can
+    // pick it up from location state after the redirect completes.
+    navigate('/login', { state: { returnTo: `/search${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}` } });
   };
 
   const browseCategory = (category) => navigate(`/search?category=${category}`);

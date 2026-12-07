@@ -5,6 +5,8 @@ import SettingsPageHeader from './SettingsPageHeader';
 export default function NotificationPrefs() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [quietStart, setQuietStart] = useState('22:00');
+  const [quietEnd, setQuietEnd] = useState('08:00');
 
   const [prefs, setPrefs] = useState({
     pushRentalUpdates: true,
@@ -153,11 +155,11 @@ export default function NotificationPrefs() {
           <div className="notification-time-range">
             <label>
               <span>Start</span>
-              <input type="time" defaultValue="22:00" className="input-field" />
+              <input type="time" value={quietStart} onChange={e => setQuietStart(e.target.value)} className="input-field" />
             </label>
             <label>
               <span>End</span>
-              <input type="time" defaultValue="08:00" className="input-field" />
+              <input type="time" value={quietEnd} onChange={e => setQuietEnd(e.target.value)} className="input-field" />
             </label>
           </div>
         </section>

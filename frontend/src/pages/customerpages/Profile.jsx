@@ -14,10 +14,10 @@ export default function Profile() {
   const [editMode, setEditMode] = useState(false);
   const [logoutConfirmationOpen, setLogoutConfirmationOpen] = useState(false);
   const [profile, setProfile] = useState({
-    name: user?.name || 'John Mitchell',
-    email: user?.email || 'john.mitchell@email.com',
-    phone: user?.phone || '+1 (555) 123-4567',
-    location: user?.location || 'San Francisco, CA',
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    location: user?.location || '',
     joined: 'January 2024',
   });
   const [profileImage, setProfileImage] = useState(user?.profileImage || '');

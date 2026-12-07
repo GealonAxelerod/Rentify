@@ -1,10 +1,26 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ShieldCheck, QrCode, Smartphone, MessageSquare, CheckCircle } from 'lucide-react';
 import SettingsPageHeader from './SettingsPageHeader';
 
+const STORAGE_KEY = 'rentify_2fa_prefs';
+
+function readPrefs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && typeof saved === 'object') return saved;
+  } catch { /* ignore */ }
+  return null;
+}
+
 export default function TwoFactorAuth() {
-  const [enabled, setEnabled] = useState(false);
-  const [method, setMethod] = useState('app');
+  const [enabled, setEnabled] = useState(() => readPrefs()?.enabled ?? false);
+  const [method, setMethod] = useState(() => readPrefs()?.method ?? 'app');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ enabled, method }));
+    } catch { /* storage unavailable */ }
+  }, [enabled, method]);
 
   return (
     <div className="page settings-page" style={{ minHeight: '100vh', background: 'var(--surface-2)' }}>

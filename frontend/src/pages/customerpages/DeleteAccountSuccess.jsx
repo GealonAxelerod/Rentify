@@ -1,8 +1,10 @@
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, Mail, Clock } from 'lucide-react';
+import { useApp } from '../../contexts/AppContext';
 
 export default function DeleteAccountSuccess() {
   const navigate = useNavigate();
+  const { user } = useApp();
 
   return (
     <div className="page" style={{ minHeight: '100vh', background: 'var(--surface-2)', display: 'flex', flexDirection: 'column' }}>
@@ -25,7 +27,7 @@ export default function DeleteAccountSuccess() {
               <Mail size={20} color="var(--accent)" style={{ flexShrink: 0 }} />
               <div>
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-1)' }}>Confirmation email sent</p>
-                <p style={{ fontSize: 12, color: 'var(--ink-3)' }}>john.mitchell@email.com</p>
+                <p style={{ fontSize: 12, color: 'var(--ink-3)' }}>{user?.email || 'your email address'}</p>
               </div>
             </div>
             <div style={{ background: 'var(--surface)', borderRadius: 14, border: '1px solid var(--line-1)', padding: 14, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}>

@@ -10,6 +10,7 @@ export default function ActivityStatus() {
   const [showInput, setShowInput] = useState(false);
   const [inputValue, setInputValue] = useState('Online now');
   const [showCustom, setShowCustom] = useState(false);
+  const [visibility, setVisibility] = useState('everyone');
 
   const handleSave = async () => {
     setSaving(true);
@@ -215,11 +216,11 @@ export default function ActivityStatus() {
             Who Can See My Status
           </p>
           {[
-            { label: 'Everyone', desc: 'All Rentify users' },
-            { label: 'Connections Only', desc: 'People you\'ve messaged or rented with' },
-            { label: 'No One', desc: 'Never show your status' },
+            { value: 'everyone', label: 'Everyone', desc: 'All Rentify users' },
+            { value: 'connections', label: 'Connections Only', desc: 'People you\'ve messaged or rented with' },
+            { value: 'nobody', label: 'No One', desc: 'Never show your status' },
           ].map(opt => (
-            <label key={opt.label} style={{
+            <label key={opt.value} style={{
               display: 'flex', alignItems: 'center', gap: 12,
               padding: '14px 20px', borderBottom: '1px solid var(--line-2)', cursor: 'pointer',
               transition: 'background 0.15s',
@@ -229,6 +230,9 @@ export default function ActivityStatus() {
               <input
                 type="radio"
                 name="visibility"
+                value={opt.value}
+                checked={visibility === opt.value}
+                onChange={() => setVisibility(opt.value)}
                 style={{ width: 20, height: 20, accentColor: 'var(--accent)' }}
               />
               <div>

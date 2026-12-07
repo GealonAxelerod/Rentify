@@ -62,7 +62,7 @@ export default function AuthPage() {
         navigate('/staff', { replace: true })
       } else {
         await login({ email: email.trim(), password, remember })
-        navigate('/home', { replace: true })
+        navigate(location.state?.returnTo || '/home', { replace: true })
       }
     } catch (submitError) {
       setError(submitError.message || 'Unable to sign in. Please try again.')
