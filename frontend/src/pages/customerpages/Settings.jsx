@@ -1,12 +1,10 @@
-import React, { useState } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useState } from "react";
 import { apiFetch } from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/apiErrors';
 import { useAdmin } from '../../contexts/AdminContext';
 
 export default function Settings() {
-  const navigate = useNavigate();
-  const { admin, isAdmin } = useAdmin();
+  const { admin } = useAdmin();
   const [name, setName] = useState(admin?.name || "");
   const [email, setEmail] = useState(admin?.email || "");
   const [saving, setSaving] = useState(false);
@@ -25,7 +23,7 @@ export default function Settings() {
       if (!response.ok) {
         throw new Error(await getApiErrorMessage(response, 'Failed to save settings.'));
       }
-      const updatedAdmin = await response.json();
+      const _updatedAdmin = await response.json();
       // The admin context doesn't currently auto-refresh, but we can update local state
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);

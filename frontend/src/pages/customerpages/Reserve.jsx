@@ -1,5 +1,6 @@
 ﻿import { useState } from 'react';
-import { ChevronLeft, CalendarDays, Smartphone, Wallet, Truck } from 'lucide-react';
+import PropTypes from 'prop-types';
+import { CalendarDays, Smartphone, Wallet, Truck } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
@@ -157,6 +158,13 @@ export function DateRangePicker({ startDate, endDate, onSelect, minDate }) {
       )}
     </div>
   );
+}
+
+DateRangePicker.propTypes = {
+  startDate: PropTypes.instanceOf(Date),
+  endDate: PropTypes.instanceOf(Date),
+  onSelect: PropTypes.func.isRequired,
+  minDate: PropTypes.instanceOf(Date),
 }
 
 export default function Reserve() {
@@ -486,7 +494,6 @@ export default function Reserve() {
                 { id: 'gotyme', label: 'GoTyme', icon: <Wallet size={20} />, desc: 'Home delivery • 10% Service fee • 8% Damage Insurance' },
                 { id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} />, desc: 'Face-to-face pickup • No delivery fee • 5% Damage Insurance' },
               ].map((method) => {
-                const details = getPaymentDetails(method.id);
                 return (
                   <button key={method.id} onClick={() => setPaymentMethod(method.id)} style={{
                     width: '100%', display: 'flex', alignItems: 'center', gap: 12,

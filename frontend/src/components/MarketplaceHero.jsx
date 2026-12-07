@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PropTypes from 'prop-types';
 import SearchBar from './SearchBar';
 
 export default function MarketplaceHero({ items, onSearch }) {
@@ -23,4 +24,9 @@ export default function MarketplaceHero({ items, onSearch }) {
       </div>
     </section>
   );
+}
+
+MarketplaceHero.propTypes = {
+  items: PropTypes.array.isRequired,
+  onSearch: PropTypes.func.isRequired,
 }

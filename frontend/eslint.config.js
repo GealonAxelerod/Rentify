@@ -35,11 +35,17 @@ export default [
     },
     rules: {
       ...js.configs.recommended.rules,
-      'no-unused-vars': 'warn',
-      'no-dupe-keys': 'warn',
+      // Unused variables are errors, not warnings — dead code should not compile cleanly.
+      // Prefix a name with _ to intentionally suppress (e.g. _unusedParam).
+      'no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
+      // Duplicate object keys are always bugs.
+      'no-dupe-keys': 'error',
+      // Prop-types validation keeps component contracts explicit.
+      'react/prop-types': 'error',
       'react/jsx-uses-vars': 'error',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
     },
   },
 ]

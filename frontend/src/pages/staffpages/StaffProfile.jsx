@@ -5,7 +5,6 @@ import {
   Mail,
   User,
   BadgeCheck,
-  KeyRound,
   Calendar,
 } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'

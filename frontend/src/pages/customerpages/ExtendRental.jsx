@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Calendar, AlertCircle, CheckCircle, Loader2, Smartphone, Wallet, Truck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { mockItems } from '../../data/mockData';
@@ -586,4 +587,9 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
       </div>
     </RentifyModal>
   );
+}
+
+ExtendRental.propTypes = {
+  rentalId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  onClose: PropTypes.func,
 }

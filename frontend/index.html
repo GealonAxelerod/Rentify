@@ -6,6 +6,52 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f7f7f1" />
     <meta name="description" content="Rent great gear from people nearby. Discover cameras, tools, tech, and more with Rentify." />
+
+    <!-- Open Graph / social sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Rentify — Rent more. Own less." />
+    <meta property="og:description" content="Rent great gear from people nearby. Discover cameras, tools, tech, and more." />
+    <meta property="og:image" content="/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Rentify — Rent more. Own less." />
+    <meta name="twitter:description" content="Rent great gear from people nearby. Discover cameras, tools, tech, and more." />
+    <meta name="twitter:image" content="/og-image.png" />
+
+    <!--
+      Content Security Policy
+      ─────────────────────────────────────────────────────────────────────
+      default-src 'self'          — block everything not explicitly listed
+      script-src  'self'          — ES module scripts from same origin only
+                                    (Vite <script type="module"> needs no unsafe-inline)
+      style-src   'self' 'unsafe-inline' https://fonts.googleapis.com
+                                  — inline styles used extensively via React style prop;
+                                    Google Fonts stylesheet
+      font-src    'self' https://fonts.gstatic.com data:
+                                  — Google Fonts woff2 files
+      img-src     'self' data: blob: https:
+                                  — data: for inline SVGs; blob: for canvas/file previews;
+                                    https: for external item images loaded at runtime
+      connect-src 'self' https:   — fetch/XHR to same origin (/api proxy) and any
+                                    HTTPS API origin set via VITE_API_BASE_URL
+      frame-ancestors 'none'      — deny embedding in iframes (clickjacking protection)
+      base-uri    'self'          — prevent base tag injection
+      form-action 'self'          — prevent form hijacking
+      ─────────────────────────────────────────────────────────────────────
+    -->
+    <meta http-equiv="Content-Security-Policy"
+      content="
+        default-src 'self';
+        script-src 'self';
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+        font-src 'self' https://fonts.gstatic.com data:;
+        img-src 'self' data: blob: https:;
+        connect-src 'self' https:;
+        frame-ancestors 'none';
+        base-uri 'self';
+        form-action 'self';
+      "
+    />
+
     <title>Rentify — Rent more. Own less.</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

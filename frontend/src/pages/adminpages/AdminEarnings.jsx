@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import PropTypes from 'prop-types'
 import {
   Wallet,
   Download,
@@ -104,7 +105,12 @@ function EarningsBarChart({ data }) {
   )
 }
 
-// ── Main Component ───────────────────────────────────────────
+EarningsBarChart.propTypes = {
+  data: PropTypes.arrayOf(PropTypes.shape({
+    label: PropTypes.string,
+    value: PropTypes.number,
+  })).isRequired,
+}// ── Main Component ───────────────────────────────────────────
 export default function AdminEarnings() {
   const [range, setRange] = useState('7days')
   const [exportDone, setExportDone] = useState(false)

@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import PropTypes from 'prop-types';
 
 export default function SearchBar({ value, onChange, onSearch, placeholder = 'Search cameras, tools, and more...' }) {
   const submit = event => {
@@ -18,4 +19,11 @@ export default function SearchBar({ value, onChange, onSearch, placeholder = 'Se
       <button type="submit"><Search size={15} aria-hidden="true" /> Search</button>
     </form>
   );
+}
+
+SearchBar.propTypes = {
+  value: PropTypes.string.isRequired,
+  onChange: PropTypes.func.isRequired,
+  onSearch: PropTypes.func.isRequired,
+  placeholder: PropTypes.string,
 }

@@ -169,7 +169,7 @@ async function mockApiFetch(url, options = {}) {
 
   if (requestUrl.pathname === '/api/auth/login' && method === 'POST') {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-    const password = typeof body.password === 'string' ? body.password : ''
+    // Demo login accepts any password — no password check in demo mode.
 
     // Accept ANY credentials in demo mode — staff accounts are the exception:
     // they must sign in through /api/auth/staff-login with their staff code,

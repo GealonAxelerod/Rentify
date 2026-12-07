@@ -1,4 +1,4 @@
-import { readStoredArray, upsertDemoUser } from './api'
+import { upsertDemoUser } from './api'
 
 // ── Demo staff complaint messaging ───────────────────────────────────────
 // Customers with a complaint reach out to staff; staff read and reply from

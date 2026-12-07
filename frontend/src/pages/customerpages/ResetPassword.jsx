@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import AuthLayout from '../../components/AuthLayout'
 import { apiFetch } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/apiErrors'
@@ -15,7 +15,6 @@ function readResetSession() {
 }
 
 export default function ResetPassword() {
-  const navigate = useNavigate()
   const [session] = useState(readResetSession)
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')

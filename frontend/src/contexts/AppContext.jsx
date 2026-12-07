@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import PropTypes from 'prop-types';
 import { mockItems, mockNotifications, mockRentals } from '../data/mockData';
 import { apiFetch, isDemoMode, readStoredArray } from '../lib/api';
 import { getApiErrorMessage } from '../lib/apiErrors';
@@ -360,7 +361,7 @@ export function AppProvider({ children }) {
   }), [
     isLoggedIn, user, items, unreadMessageCount, favorites, rentals,
     notifications, cart, theme,
-    updateUser, login, loginStaff, register, logout,
+    updateUser, login, loginOwner, loginStaff, register, registerOwner, logout,
     refreshUnreadMessageCount, toggleFavorite, isFavorited,
     addRental, updateRental, addNotification, deleteNotification,
     markNotificationRead, markAllNotificationsRead, clearNotifications,
@@ -373,6 +374,8 @@ export function AppProvider({ children }) {
     </AppContext.Provider>
   );
 }
+
+AppProvider.propTypes = { children: PropTypes.node.isRequired }
 
 export function useApp() {
   return useContext(AppContext);

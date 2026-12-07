@@ -1,4 +1,5 @@
 import BackButton from '../../components/BackButton';
+import PropTypes from 'prop-types';
 import './SettingsPages.css';
 
 export default function SettingsPageHeader({ title, backLabel = 'Back to account settings' }) {
@@ -10,4 +11,9 @@ export default function SettingsPageHeader({ title, backLabel = 'Back to account
       </div>
     </header>
   );
+}
+
+SettingsPageHeader.propTypes = {
+  title: PropTypes.string.isRequired,
+  backLabel: PropTypes.string,
 }

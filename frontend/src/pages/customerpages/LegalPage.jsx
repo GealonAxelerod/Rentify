@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import PropTypes from 'prop-types';
 import { ChevronLeft, FileText } from 'lucide-react';
 
 const DOCS = {
@@ -88,3 +89,5 @@ export default function LegalPage({ type }) {
     </div>
   );
 }
+
+LegalPage.propTypes = { type: PropTypes.string.isRequired }

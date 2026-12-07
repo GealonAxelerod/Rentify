@@ -1,5 +1,6 @@
 import { ArrowUpRight, Camera, CircleCheck, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import PropTypes from 'prop-types'
 import RentifyLogo from './RentifyLogo'
 import BackButton from './BackButton'
 
@@ -60,4 +61,14 @@ export default function AuthLayout({
       </main>
     </div>
   )
+}
+
+AuthLayout.propTypes = {
+  title: PropTypes.string,
+  description: PropTypes.string,
+  children: PropTypes.node,
+  footer: PropTypes.node,
+  variant: PropTypes.string,
+  eyebrow: PropTypes.string,
+  eyebrowClassName: PropTypes.string,
 }

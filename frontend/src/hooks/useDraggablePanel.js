@@ -99,7 +99,7 @@ export default function useDraggablePanel({ storageKey, isOpen }) {
     if (drag.moved) setPosition({ left: drag.left, top: drag.top })
   }, [])
 
-  const cancelDrag = useCallback((event) => {
+  const cancelDrag = useCallback((_event) => {
     const drag = dragRef.current
     if (!drag) return
     dragRef.current = null

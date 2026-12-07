@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react'
+import PropTypes from 'prop-types'
 import { Routes, Route, Navigate, Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { Bell, User, ShoppingCart, MessageCircle, X, Trash2, ArrowRight, Moon, Sun, ChevronDown, LogOut } from 'lucide-react'
 import { useApp } from './contexts/AppContext'
@@ -364,6 +365,8 @@ function GetLayout({ children }) {
     </div>
   )
 }
+
+GetLayout.propTypes = { children: PropTypes.node }
 
 export default function App() {
   const { isLoggedIn, user } = useApp()

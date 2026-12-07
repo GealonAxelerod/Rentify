@@ -1,4 +1,5 @@
 import { useState, useMemo, Fragment } from 'react'
+import PropTypes from 'prop-types'
 import {
   Search,
   Download,
@@ -140,6 +141,8 @@ function Stars({ rating }) {
     </span>
   )
 }
+
+Stars.propTypes = { rating: PropTypes.number.isRequired }
 
 const STATE_META = {
   published: { label: 'Published', icon: ShieldCheck },

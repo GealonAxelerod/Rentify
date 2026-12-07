@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import PropTypes from 'prop-types'
 import { RotateCcw, ShieldAlert } from 'lucide-react'
 
 // Last-resort guard: any uncaught render error in the route tree shows a
@@ -71,3 +72,5 @@ export default class ErrorBoundary extends Component {
     )
   }
 }
+
+ErrorBoundary.propTypes = { children: PropTypes.node }

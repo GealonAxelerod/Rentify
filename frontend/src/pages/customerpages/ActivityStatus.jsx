@@ -7,7 +7,7 @@ export default function ActivityStatus() {
   const [saved, setSaved] = useState(false);
   const [status, setStatus] = useState('on'); // on, off
   const [customMessage, setCustomMessage] = useState('Online now');
-  const [showInput, setShowInput] = useState(false);
+  const [_showInput, setShowInput] = useState(false);
   const [inputValue, setInputValue] = useState('Online now');
   const [showCustom, setShowCustom] = useState(false);
   const [visibility, setVisibility] = useState('everyone');

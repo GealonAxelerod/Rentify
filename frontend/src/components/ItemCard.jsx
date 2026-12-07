@@ -1,4 +1,5 @@
 import { ChevronRight, Heart, MapPin, Star } from 'lucide-react';
+import PropTypes from 'prop-types';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 
@@ -44,4 +45,19 @@ export default function ItemCard({ item }) {
       </div>
     </article>
   );
+}
+
+ItemCard.propTypes = {
+  item: PropTypes.shape({
+    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+    title: PropTypes.string.isRequired,
+    image: PropTypes.string,
+    price: PropTypes.number,
+    pricePeriod: PropTypes.string,
+    rating: PropTypes.number,
+    reviews: PropTypes.oneOfType([PropTypes.number, PropTypes.array]),
+    distance: PropTypes.string,
+    location: PropTypes.string,
+    available: PropTypes.bool,
+  }).isRequired,
 }

@@ -7,11 +7,12 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/lib/apiConfig.test.js src/lib/apiErrors.test.js src/lib/rentalRequest.test.js src/lib/refundRequests.test.js src/lib/extensionRequests.test.js",
+    "test": "node --test \"src/lib/*.test.js\"",
     "preview": "vite preview"
   },
   "dependencies": {
     "lucide-react": "^1.80.0",
+    "prop-types": "^15.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

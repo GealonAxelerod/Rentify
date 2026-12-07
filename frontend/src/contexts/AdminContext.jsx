@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from 'react'
+import PropTypes from 'prop-types'
 import { apiFetch } from '../lib/api'
 
 const AdminContext = createContext(null)
@@ -62,6 +63,8 @@ export function AdminProvider({ children }) {
     </AdminContext.Provider>
   )
 }
+
+AdminProvider.propTypes = { children: PropTypes.node.isRequired }
 
 export function useAdmin() {
   const context = useContext(AdminContext)

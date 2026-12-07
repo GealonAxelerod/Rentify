@@ -4,15 +4,11 @@ import { Database, Download, Trash2, CheckCircle, AlertCircle, ChevronRight } fr
 import SettingsPageHeader from './SettingsPageHeader';
 import { apiFetch } from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/apiErrors';
-import { useApp } from '../../contexts/AppContext';
 
 export default function DataPermissions() {
   const navigate = useNavigate();
-  const { logout } = useApp();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deleteTyping, setDeleteTyping] = useState('');
   const [error, setError] = useState('');
 
   const [permissions, setPermissions] = useState({
@@ -41,29 +37,6 @@ export default function DataPermissions() {
       setTimeout(() => setSaved(false), 2000);
     } catch (err) {
       setError(err.message || 'Failed to save preferences.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDeleteAccount = async () => {
-    if (deleteTyping !== 'DELETE') return;
-    setError('');
-    setSaving(true);
-    try {
-      const response = await apiFetch('/api/auth/delete-account', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: 'User requested data deletion from Data Permissions page' }),
-      });
-      if (!response.ok) {
-        throw new Error(await getApiErrorMessage(response, 'Failed to delete account.'));
-      }
-      logout();
-      setShowDeleteConfirm(false);
-      navigate('/delete-account-success');
-    } catch (err) {
-      setError(err.message || 'Failed to delete account.');
     } finally {
       setSaving(false);
     }
@@ -317,6 +290,7 @@ export default function DataPermissions() {
         <button className="btn-primary" onClick={handleSave} disabled={saving} style={{ width: '100%' }}>
           {saving ? 'Saving...' : 'Save Preferences'}
         </button>
+        {error && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 8 }}>{error}</p>}
 
         <div style={{ height: 100 }} />
       </div>

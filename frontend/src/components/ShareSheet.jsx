@@ -1,4 +1,5 @@
 ﻿import { useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import { ChevronLeft, Link2, MessageCircle, MoreHorizontal, Check } from 'lucide-react';
 
 export default function ShareSheet({ item, onClose }) {
@@ -298,4 +299,17 @@ export default function ShareSheet({ item, onClose }) {
       </div>
     </>
   );
+}
+
+ShareSheet.propTypes = {
+  item: PropTypes.shape({
+    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+    title: PropTypes.string.isRequired,
+    image: PropTypes.string,
+    price: PropTypes.number,
+    rating: PropTypes.number,
+    reviews: PropTypes.oneOfType([PropTypes.number, PropTypes.array]),
+    category: PropTypes.string,
+  }).isRequired,
+  onClose: PropTypes.func.isRequired,
 }

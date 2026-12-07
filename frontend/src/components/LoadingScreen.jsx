@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
 import RentifyLogo from '../components/RentifyLogo';
 import './LoadingScreen.css';
 
@@ -36,3 +37,5 @@ export default function LoadingScreen({ onLoaded }) {
     </div>
   );
 }
+
+LoadingScreen.propTypes = { onLoaded: PropTypes.func.isRequired }

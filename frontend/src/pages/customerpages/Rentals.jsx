@@ -293,7 +293,7 @@ export default function Rentals() {
 
           <tbody>
             {filteredRows.length > 0 ? (
-              filteredRows.map((row, index) => (
+              filteredRows.map((row, _index) => (
                 <tr key={row[0]}>
                   {row.map((value, columnIndex) => (
                     <td key={columnIndex}>

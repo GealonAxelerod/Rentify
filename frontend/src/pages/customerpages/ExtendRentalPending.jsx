@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { Clock, AlertCircle, CheckCircle, XCircle, ChevronLeft } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, ChevronLeft } from 'lucide-react';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
 

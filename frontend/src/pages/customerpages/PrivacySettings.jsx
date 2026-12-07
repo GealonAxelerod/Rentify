@@ -5,7 +5,6 @@ import SettingsPageHeader from './SettingsPageHeader';
 
 export default function PrivacySettings() {
   const navigate = useNavigate();
-  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const [privacy, setPrivacy] = useState({
@@ -21,10 +20,8 @@ export default function PrivacySettings() {
     personalizedAds: false,
   });
 
-  const handleSave = async () => {
-    setSaving(true);
+  const _handleSave = async () => {
     await new Promise(r => setTimeout(r, 800));
-    setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };

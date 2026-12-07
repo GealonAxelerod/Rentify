@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import { Check, CheckCheck, CircleUserRound, Paperclip, Send, X } from 'lucide-react';
 import { apiFetch, isDemoMode } from '../../lib/api';
 import { useApp } from '../../contexts/AppContext';
@@ -366,4 +367,9 @@ export default function Messages({ isOpen, onClose }) {
       </div>
     </section>
   ) : null;
+}
+
+Messages.propTypes = {
+  isOpen: PropTypes.bool.isRequired,
+  onClose: PropTypes.func.isRequired,
 }

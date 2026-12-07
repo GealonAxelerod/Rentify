@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import PropTypes from 'prop-types';
 import { X } from 'lucide-react';
 import './RentifyModal.css';
 
@@ -53,4 +54,16 @@ export default function RentifyModal({
       </section>
     </div>
   );
+}
+
+RentifyModal.propTypes = {
+  title: PropTypes.string,
+  subtitle: PropTypes.string,
+  icon: PropTypes.elementType,
+  onClose: PropTypes.func.isRequired,
+  closeLabel: PropTypes.string,
+  closeDisabled: PropTypes.bool,
+  maxWidth: PropTypes.string,
+  className: PropTypes.string,
+  children: PropTypes.node,
 }

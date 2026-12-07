@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 export default function RentifyLogo({ size = 36, className = '' }) {
   return (
     <svg
@@ -19,4 +21,9 @@ export default function RentifyLogo({ size = 36, className = '' }) {
       <rect x="370" y="202" width="34" height="34" rx="5" transform="rotate(-45 370 202)" fill="#3978D5" />
     </svg>
   )
+}
+
+RentifyLogo.propTypes = {
+  size: PropTypes.number,
+  className: PropTypes.string,
 }

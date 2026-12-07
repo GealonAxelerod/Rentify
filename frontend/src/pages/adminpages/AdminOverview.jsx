@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import PropTypes from 'prop-types'
 import { useNavigate } from 'react-router-dom'
 import {
   Search,
@@ -310,11 +311,23 @@ function BarChart({ data }) {
   )
 }
 
+BarChart.propTypes = {
+  data: PropTypes.arrayOf(PropTypes.shape({
+    label: PropTypes.string,
+    value: PropTypes.number,
+  })).isRequired,
+}
+
 function ListingIcon({ type, color }) {
   const style = { color }
   if (type === 'drone') return <Wind size={16} style={style} />
   if (type === 'outdoor') return <Navigation size={16} style={style} />
   return <Camera size={16} style={style} />
+}
+
+ListingIcon.propTypes = {
+  type: PropTypes.string.isRequired,
+  color: PropTypes.string,
 }
 
 // Tiny decorative bar chart for stat cards
@@ -334,6 +347,11 @@ function MiniBarChart({ color, heights }) {
       ))}
     </div>
   )
+}
+
+MiniBarChart.propTypes = {
+  color: PropTypes.string.isRequired,
+  heights: PropTypes.arrayOf(PropTypes.number).isRequired,
 }
 
 // ─── Main Component ─────────────────────────────────────────

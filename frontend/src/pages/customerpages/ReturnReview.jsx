@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Star, Camera, Send, ChevronLeft, CheckCircle, Image, Smile, Meh, Frown, XCircle } from 'lucide-react';
+import { Star, ChevronLeft, CheckCircle, Image, XCircle } from 'lucide-react';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
 
@@ -17,7 +17,6 @@ export default function ReturnReview() {
   const [reviewText, setReviewText] = useState('');
   const [photos, setPhotos] = useState([]);
   const [submitting, setSubmitting] = useState(false);
-  const [showCamera, setShowCamera] = useState(false);
   const [checklist, setChecklist] = useState({ 0: false, 1: false, 2: false, 3: false });
   const [detailedRatings, setDetailedRatings] = useState({
     'Condition Accuracy': 4,
@@ -188,7 +187,7 @@ export default function ReturnReview() {
             {/* Detailed Ratings */}
             <div style={{ marginBottom: 24 }}>
               <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-1)', marginBottom: 12 }}>Detailed Ratings</p>
-              {['Condition Accuracy', 'Owner Communication', 'Pickup/Return Process', 'Value for Money'].map((cat, i) => (
+              {['Condition Accuracy', 'Owner Communication', 'Pickup/Return Process', 'Value for Money'].map((cat) => (
                 <div key={cat} style={{ marginBottom: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                     <span style={{ fontSize: 13, color: 'var(--ink-2)' }}>

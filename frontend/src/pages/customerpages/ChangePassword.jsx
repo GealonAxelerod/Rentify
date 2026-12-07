@@ -4,11 +4,9 @@ import { Eye, EyeOff, KeyRound, ShieldCheck, CheckCircle } from 'lucide-react';
 import SettingsPageHeader from './SettingsPageHeader';
 import { apiFetch } from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/apiErrors';
-import { useApp } from '../../contexts/AppContext';
 
 export default function ChangePassword() {
   const navigate = useNavigate();
-  const { user } = useApp();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
