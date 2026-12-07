@@ -1,30 +1,81 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, Link2, MessageCircle, MoreHorizontal, Check } from 'lucide-react';
 
 export default function ShareSheet({ item, onClose }) {
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef(null);
+  const dialogRef = useRef(null);
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
+    return () => {
+      document.body.style.overflow = '';
+      // Clear the copy-feedback timer if it's still running when the sheet closes.
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
   }, []);
+
+  // Focus trap: on mount, move focus into the dialog and restore it on unmount.
+  useEffect(() => {
+    const previouslyFocused = document.activeElement;
+    const dialog = dialogRef.current;
+
+    // Focus the first focusable element inside the dialog.
+    const focusable = dialog?.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    if (focusable?.length) focusable[0].focus();
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key !== 'Tab' || !focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+      } else {
+        if (document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [onClose]);
 
   const shareUrl = `${window.location.origin}/item/${item.id}`;
   const shareText = `Check out "${item.title}" for rent — ₱${item.price}/day on Rentify!`;
 
   const handleCopyLink = async () => {
+    let ok = false;
     try {
       await navigator.clipboard.writeText(shareUrl);
+      ok = true;
     } catch {
-      const el = document.createElement('textarea');
-      el.value = shareUrl;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand('copy');
-      document.body.removeChild(el);
+      // Clipboard API unavailable — try the legacy execCommand path.
+      try {
+        const el = document.createElement('textarea');
+        el.value = shareUrl;
+        // Keep the textarea off-screen so it doesn't cause a layout jump.
+        el.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+        document.body.appendChild(el);
+        el.focus();
+        el.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(el);
+      } catch {
+        ok = false;
+      }
     }
+    if (!ok) return; // copy failed — don't show "Copied!" feedback
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    copyTimerRef.current = setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 2000);
   };
 
   const handleMessenger = () => {
@@ -121,6 +172,10 @@ export default function ShareSheet({ item, onClose }) {
       >
         {/* Card — stop click from closing */}
         <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="share-sheet-title"
           onClick={e => e.stopPropagation()}
           style={{
             width: '100%',
@@ -153,7 +208,7 @@ export default function ShareSheet({ item, onClose }) {
             >
               <ChevronLeft size={18} color="var(--ink-1)" />
             </button>
-            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-1)', margin: 0 }}>
+            <h3 id="share-sheet-title" style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-1)', margin: 0 }}>
               Share this {categoryLabel}
             </h3>
           </div>
