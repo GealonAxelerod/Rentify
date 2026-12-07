@@ -9,6 +9,8 @@ import ErrorBoundary from './components/ErrorBoundary'
 import LoadingScreen from './components/LoadingScreen'
 import Landing from './pages/customerpages/Landing'
 import RentalAssistant from './components/RentalAssistant'
+// DevToggle is only used in dev; Vite dead-code-eliminates this import in prod builds.
+const DevToggle = import.meta.env.DEV ? lazy(() => import('./pages/DevToggle.jsx')) : null
 
 // Admin
 const AdminLogin = lazy(() => import('./pages/adminpages/AdminLogin'))
@@ -458,6 +460,9 @@ export default function App() {
           <Route path="profile" element={<StaffProfile />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
+        {import.meta.env.DEV && (
+          <Route path="/dev" element={<DevToggle />} />
+        )}
       </Routes>
     </Suspense>
     </ErrorBoundary>
