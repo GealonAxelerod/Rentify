@@ -15,6 +15,7 @@ import {
 import { getAdminStaffApplications, reviewStaffApplication } from '../../lib/staffApplications'
 import { useApp } from '../../contexts/AppContext'
 import RentifyModal from '../../components/RentifyModal'
+import './AdminRentalRequests.css'
 import './AdminStaffApplications.css'
 
 function formatDate(dateStr) {

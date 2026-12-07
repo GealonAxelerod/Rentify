@@ -10,6 +10,9 @@ export default function Rentals() {
   const [selectedListing, setSelectedListing] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [imageFiles, setImageFiles] = useState([])
+  const [imagePreviews, setImagePreviews] = useState([])
+  const [imageError, setImageError] = useState('')
 
   const [newListing, setNewListing] = useState({
     item: "",
@@ -29,13 +32,14 @@ export default function Rentals() {
       const response = await apiFetch("/api/admin/items");
       if (response.ok) {
         const items = await response.json();
-        // Convert API responses to table row format: [ID, Item, Owner, Price, Status]
+        // Convert API responses to table row format: [ID, Item, Owner, Price, Status, ImageUrl]
         const rowItems = items.map((item) => [
           item.id.toString(),
           item.title,
           item.owner,
-          item.pricePeriod || "₱0/day",
-          item.isActive ? (item.isFeatured ? "Active" : "Pending") : "Rejected",
+          item.pricePeriod || '₱0/day',
+          item.isActive ? (item.isFeatured ? 'Active' : 'Pending') : 'Rejected',
+          item.images?.[0]?.imageUrl || item.imageUrl || '',
         ]);
         setRows(rowItems);
       } else {
@@ -64,46 +68,96 @@ export default function Rentals() {
     return matchesSearch && matchesStatus;
   });
 
-  const handleAddListing = async (e) => {
-    e.preventDefault();
+  const handleImageChange = (e) => {
+    const selected = Array.from(e.target.files || [])
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+    const maxSize = 5 * 1024 * 1024 // 5 MB
 
+    const valid = []
+    const rejected = []
+
+    selected.forEach((file) => {
+      if (!allowedTypes.includes(file.type) || file.size > maxSize) {
+        rejected.push(file.name)
+      } else {
+        valid.push(file)
+      }
+    })
+
+    setImageFiles(valid)
+    setImagePreviews(valid.map((f) => URL.createObjectURL(f)))
+    setImageError(
+      rejected.length > 0
+        ? `Skipped (invalid type or over 5 MB): ${rejected.join(', ')}`
+        : ''
+    )
+  }
+
+  const uploadImages = async (listingId) => {
+    for (const file of imageFiles) {
+      const formData = new FormData()
+      formData.append('files', file)
+      try {
+        await apiFetch(`/api/listings/${listingId}/images`, {
+          method: 'POST',
+          body: formData,
+        })
+      } catch (err) {
+        setImageError(`Image upload failed: ${err.message}`)
+      }
+    }
+  }
+
+  const handleAddListing = async (e) => {
+    e.preventDefault()
+
+    let createdId = null
     try {
-      await apiFetch("/api/admin/items", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const response = await apiFetch('/api/admin/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: newListing.item.trim(),
           owner: newListing.owner.trim(),
           price: newListing.price.trim(),
-          pricePeriod: "/day",
+          pricePeriod: '/day',
           isFeatured: false,
           isActive: true,
         }),
-      });
-      await fetchItems();
+      })
+      if (!response.ok) {
+        const err = await response.json()
+        setError(err.error || 'Failed to create listing')
+        return
+      }
+      const created = await response.json()
+      createdId = created.id
     } catch (e) {
-      setError(e.message || "Failed to create listing");
-      return;
+      setError(e.message || 'Failed to create listing')
+      return
     }
 
-    setNewListing({
-      item: "",
-      owner: "",
-      price: "",
-      status: "Pending",
-    });
+    if (createdId && imageFiles.length > 0) {
+      await uploadImages(createdId)
+    }
 
-    setShowAddForm(false);
-  };
+    setNewListing({ item: '', owner: '', price: '', status: 'Pending' })
+    setImageFiles([])
+    setImagePreviews([])
+    setImageError('')
+    setShowAddForm(false)
+    await fetchItems()
+  }
+
   const handleReview = (row) => {
-    setSelectedListing(row);
-  };
+    setSelectedListing(row)
+  }
 
   const handleUpdateStatus = (newStatus) => {
     setRows((prev) =>
       prev.map((row) =>
         row[0] === selectedListing?.[0]
-          ? [...row.slice(0, 4), newStatus]
+          ? [...row.slice(0, 4), newStatus, row[5] || '']
           : row
       )
     );
@@ -204,6 +258,22 @@ export default function Rentals() {
               <option>Rejected</option>
             </select>
 
+            <label>Images <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: '12px' }}>optional</span></label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              multiple
+              onChange={handleImageChange}
+            />
+            {imageError && <p className="rentals-img-error">{imageError}</p>}
+            {imagePreviews.length > 0 && (
+              <div className="rentals-img-preview-strip">
+                {imagePreviews.map((src, i) => (
+                  <img key={i} src={src} alt={`Preview ${i + 1}`} className="rentals-img-thumb" />
+                ))}
+              </div>
+            )}
+
             <div className="rentals-form-actions">
               <button type="submit" className="rentals-save-btn">
                 Save Listing
@@ -233,21 +303,27 @@ export default function Rentals() {
           <p><strong>Rental Price:</strong> {selectedListing[3]}</p>
           <p><strong>Status:</strong> {selectedListing[4]}</p>
 
+          <div className="rentals-review-images">
+            {selectedListing[5] ? (
+              <img src={selectedListing[5]} alt={selectedListing[1]} className="rentals-review-img" />
+            ) : (
+              <p className="rentals-review-no-images">No images uploaded</p>
+            )}
+          </div>
+
           <div className="rentals-review-actions">
             <button
               className="rentals-approve-btn"
-              onClick={() => handleUpdateStatus("Approved")}
+              onClick={() => handleUpdateStatus('Approved')}
             >
               Approve
             </button>
-
             <button
               className="rentals-reject-btn"
-              onClick={() => handleUpdateStatus("Rejected")}
+              onClick={() => handleUpdateStatus('Rejected')}
             >
               Reject
             </button>
-
             <button
               className="rentals-close-btn"
               onClick={() => setSelectedListing(null)}
@@ -282,6 +358,7 @@ export default function Rentals() {
         <table>
           <thead>
             <tr>
+              <th>Image</th>
               <th>ID</th>
               <th>Item</th>
               <th>Owner</th>
@@ -295,18 +372,22 @@ export default function Rentals() {
             {filteredRows.length > 0 ? (
               filteredRows.map((row, _index) => (
                 <tr key={row[0]}>
-                  {row.map((value, columnIndex) => (
+                  <td>
+                    {row[5] ? (
+                      <img src={row[5]} alt={row[1]} className="rentals-table-thumb" />
+                    ) : (
+                      <span className="rentals-table-thumb-placeholder" aria-label="No image">📷</span>
+                    )}
+                  </td>
+                  {row.slice(0, 5).map((value, columnIndex) => (
                     <td key={columnIndex}>
                       {columnIndex === 4 ? (
-                        <span className={`status ${value.toLowerCase()}`}>
-                          {value}
-                        </span>
+                        <span className={`status ${value.toLowerCase()}`}>{value}</span>
                       ) : (
                         value
                       )}
                     </td>
                   ))}
-
                   <td>
                     <button
                       className="textbtn"
@@ -319,7 +400,7 @@ export default function Rentals() {
               ))
             ) : (
               <tr>
-                <td colSpan="6" style={{ textAlign: "center", padding: "25px" }}>
+                <td colSpan="7" style={{ textAlign: 'center', padding: '25px' }}>
                   No listings found.
                 </td>
               </tr>

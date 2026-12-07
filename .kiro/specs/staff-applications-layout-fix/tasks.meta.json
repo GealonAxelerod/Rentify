@@ -1,0 +1,90 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add the missing CSS import to `AdminStaffApplications.jsx`": [
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649893194
+      },
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649900739
+      },
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649924699
+      }
+    ],
+    "2. Smoke-test the fix in light mode": [
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649893451
+      },
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649934848
+      },
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649941831
+      }
+    ],
+    "3. Smoke-test dark mode": [
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649893613
+      },
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649947460
+      },
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649953113
+      }
+    ],
+    "4. Regression — Rental Requests page": [
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649893788
+      },
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649959755
+      },
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649964813
+      }
+    ],
+    "5. Regression — Staff-specific modals": [
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649894091
+      },
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649970464
+      },
+      {
+        "executionId": "4cebcfd3-7a4d-482e-8c3c-a1214f08136a",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796649975790
+      }
+    ]
+  }
+}

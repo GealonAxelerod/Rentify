@@ -1,0 +1,90 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Enable static file serving in `Program.cs`": [
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651147469
+      },
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651155849
+      },
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651441883
+      }
+    ],
+    "2. Add `POST /api/listings/{id}/images` endpoint to `ListingsController.cs`": [
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651147680
+      },
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651162776
+      },
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651447615
+      }
+    ],
+    "3. Add image upload CSS to `Rentals.css`": [
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651147859
+      },
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651170241
+      },
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651453270
+      }
+    ],
+    "4. Update `Rentals.jsx` — form upload, table thumbnail, review panel images": [
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651148031
+      },
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651459156
+      },
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651531776
+      }
+    ],
+    "5. Add mock API handler for `POST /api/listings/{id}/images` in `api.js`": [
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651148141
+      },
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651540267
+      },
+      {
+        "executionId": "22c4f087-bfb3-41e4-930a-38bfd7d73f93",
+        "chatSessionId": "sess_40900c49-d166-4f6f-bafe-b09345cd8f12",
+        "timestamp": 1796651572733
+      }
+    ]
+  }
+}

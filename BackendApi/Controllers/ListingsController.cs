@@ -12,8 +12,13 @@ namespace Rentify_Project_api.Controllers;
 public class ListingsController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IWebHostEnvironment _env;
 
-    public ListingsController(AppDbContext context) => _context = context;
+    public ListingsController(AppDbContext context, IWebHostEnvironment env)
+    {
+        _context = context;
+        _env = env;
+    }
 
     /// <summary>Get all listings (public storefront).</summary>
     [HttpGet]
@@ -102,5 +107,48 @@ public class ListingsController : ControllerBase
         _context.ListingApprovals.Add(approval);
         await _context.SaveChangesAsync();
         return Ok(approval);
+    }
+
+    /// <summary>Upload one or more images for a listing.</summary>
+    [Authorize]
+    [HttpPost("{id}/images")]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UploadImages(int id, IFormFileCollection files)
+    {
+        var listing = await _context.Listings.FindAsync(id);
+        if (listing == null) return NotFound();
+
+        if (files == null || files.Count == 0)
+            return BadRequest(new { error = "No files provided." });
+
+        var allowed = new[] { "image/jpeg", "image/png", "image/webp", "image/gif" };
+        var saved = new List<ListingImage>();
+
+        foreach (var file in files)
+        {
+            if (!allowed.Contains(file.ContentType.ToLowerInvariant()))
+                return BadRequest(new { error = $"File '{file.FileName}' has an unsupported type. Allowed: jpeg, png, webp, gif." });
+
+            var ext = Path.GetExtension(file.FileName);
+            var filename = $"{Guid.NewGuid()}{ext}";
+            var folder = Path.Combine(_env.WebRootPath, "uploads", "listings");
+            Directory.CreateDirectory(folder);
+            var fullPath = Path.Combine(folder, filename);
+
+            await using var stream = System.IO.File.Create(fullPath);
+            await file.CopyToAsync(stream);
+
+            var image = new ListingImage
+            {
+                ListingId = id,
+                ImageUrl = $"/uploads/listings/{filename}",
+                UploadedAt = DateTime.UtcNow
+            };
+            _context.ListingImages.Add(image);
+            saved.Add(image);
+        }
+
+        await _context.SaveChangesAsync();
+        return CreatedAtAction(nameof(GetById), new { id }, saved);
     }
 }

@@ -432,6 +432,7 @@ async function mockApiFetch(url, options = {}) {
       ...item,
       isActive: item.available !== false,
       isFeatured: item.featured === true,
+      imageUrl: Array.isArray(item.images) && item.images.length > 0 ? item.images[0] : (item.image || ''),
     })))
   }
 
@@ -479,6 +480,16 @@ async function mockApiFetch(url, options = {}) {
     if (method === 'POST') {
       return jsonResponse({ ok: true })
     }
+  }
+
+  const listingImgMatch = requestUrl.pathname.match(/^\/api\/listings\/(\d+)\/images$/)
+  if (listingImgMatch && method === 'POST') {
+    return jsonResponse({
+      imageId: Date.now(),
+      listingId: Number(listingImgMatch[1]),
+      imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=300&fit=crop',
+      uploadedAt: new Date().toISOString(),
+    }, 201)
   }
 
   return jsonResponse({ error: 'This action is not available in frontend demo mode.' }, 501)

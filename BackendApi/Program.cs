@@ -153,6 +153,7 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+app.UseStaticFiles();
 app.UseCors("Web");
 app.UseAuthentication();
 app.UseAuthorization();
