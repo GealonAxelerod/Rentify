@@ -1,3 +1,29 @@
+/* ============================================================
+   DESIGN TOKEN ARCHITECTURE
+   ============================================================
+   This project uses TWO design-token palettes on purpose:
+
+   1. Customer-app palette (defined in :root below):
+      --primary: #1769D2 (saturated blue), --border: #2878F0 etc.
+      Used by Home, Search, Item Details, Profile, and all other
+      customer-facing pages.
+
+   2. Admin / Landing palette (legacy-design-tokens.css):
+      --primary: #3978D5 (neutral blue), --border: #DCE8F5 etc.
+      Scoped to .storefront, .admin-shell, .admin-login-page.
+      Admin.css and Landing.css both @import that file at the top,
+      which makes the class-scoped declaration win over :root for
+      anything rendered inside those wrappers.
+
+   The palettes differ deliberately: admin and landing pages use
+   softer, lower-saturation colors; customer pages use a bolder
+   palette for higher visual energy.
+
+   Auth.css and Landing.css hardcode ~30 hex values that tie them
+   to the customer-app palette. Unifying the two palettes would
+   require replacing those literals with token references and doing
+   a full visual regression pass. Leave the dual-palette intact.
+   ============================================================ */
 :root {
   --page-gutter: clamp(16px, 2.5vw, 36px);
   --hero-gutter: clamp(18px, 4vw, 52px);
@@ -455,7 +481,9 @@ img { display: block; max-width: 100%; }
 .lf-header,.rf-header { width: min(100%, 560px); margin: 0 auto; background: var(--primary)!important; }
 .lf-card,.rf-card { width: min(100% - 32px, 520px); margin-right: auto; margin-left: auto; }
 .lf-card .btn-primary,.rf-card .btn-primary { background: var(--primary)!important; }
-.page [style*="position: fixed"][style*="bottom: 64px"] { width: min(calc(100% - 32px), 720px)!important; bottom: 76px!important; border: 1px solid var(--border)!important; border-radius: 14px!important; box-shadow: var(--shadow-lg); }
+/* .assistant-panel positioning when inside .app-frame is handled in RentalAssistant.css.
+   The former [style*="position: fixed"][style*="bottom: 64px"] selector matched nothing
+   at runtime: the panel's bottom:64px lives in CSS, not as an inline style attribute. */
 
 @media (max-width: 760px) {
   .app-topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 0 12px; }
@@ -476,7 +504,9 @@ img { display: block; max-width: 100%; }
 }
 @media (min-width: 760px) {
   .bottom-nav { display: none!important; }
-  .page [style*="position: fixed"][style*="bottom: 64px"] { bottom: 16px!important; }
+  /* On wide screens the bottom-nav is hidden, so the assistant panel no longer
+     needs extra clearance. RentalAssistant.css .app-frame .rental-assistant
+     already sets the correct bottom offset for narrow/app-frame views. */
 }
 
 .card-hoverable {
@@ -653,18 +683,18 @@ h3 { font-size: 17px; font-weight: 600; }
 [data-theme="dark"] .search-page-tools .market-hero-search button:hover { background: var(--highlight); }
 [data-theme="dark"] .search-sticky-header { background: var(--content-bg); border-bottom-color: var(--border); }
 
-/* Sort dropdown in search page (inline label+select) dark theme */
-[data-theme="dark"] .search-page .flex label[style*="border-radius: 10px"],
-[data-theme="dark"] .search-page .flex label[style*="background: var(--surface-1)"],
-[data-theme="dark"] .search-page div[style*="background: var(--surface-1)"] > label {
-  background: var(--surface-1) !important;
-  border-color: var(--border) !important;
+/* Sort control in Search page — dark theme.
+   Previously targeted via fragile [style*=] attribute selectors; now uses the
+   .search-sort-control and .search-page classes that the component already has. */
+[data-theme="dark"] .search-page .search-sort-control {
+  background: var(--surface-1);
+  border-color: var(--border);
 }
-[data-theme="dark"] .search-page select {
-  background: transparent !important;
-  color: var(--ink-1) !important;
+[data-theme="dark"] .search-page .search-sort-control select {
+  background: transparent;
+  color: var(--ink-1);
 }
-[data-theme="dark"] .search-page option {
+[data-theme="dark"] .search-page .search-sort-control select option {
   background: var(--surface-1);
   color: var(--ink-1);
 }

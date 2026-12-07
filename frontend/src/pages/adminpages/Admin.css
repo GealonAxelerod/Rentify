@@ -1,3 +1,8 @@
+/* LOAD-ORDER NOTE: This @import intentionally comes before all other rules.
+   legacy-design-tokens.css re-declares the same custom properties scoped to
+   .admin-shell / .admin-login-page, which overrides the :root values from
+   index.css for everything inside those elements. If you remove or reorder
+   this import the admin palette will fall back to the customer-app tokens. */
 @import '../../legacy-design-tokens.css';
 
 /* ============================================================

@@ -1,4 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* LOAD-ORDER NOTE: This @import intentionally re-declares design tokens scoped
+   to .storefront. That overrides the :root values from index.css for everything
+   inside the Landing page wrapper. Removing or reordering it makes the Landing
+   page fall back to the customer-app tokens, which use a different palette. */
 @import '../../legacy-design-tokens.css';
 
 .storefront {
