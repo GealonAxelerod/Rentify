@@ -46,6 +46,10 @@ public class AuthService : IAuthService
         if (user.LoginType == "Admin" || user.LoginType == "Staff")
             return Fail();
 
+        // Deactivated by an admin on the Customers dashboard
+        if (!user.IsActive)
+            return Fail();
+
         if (!VerifyPassword(user, request.Password))
             return Fail();
 

@@ -6,6 +6,8 @@ public class Message
     public int SenderId { get; set; }
     public int RecipientId { get; set; }
     public string MessageText { get; set; } = string.Empty;
+    /// <summary>When the message was sent. Used to order the thread and drive the UI timestamp.</summary>
+    public DateTime CreatedAt { get; set; }
     public DateTime? ReadAt { get; set; }
 
     // Navigation properties

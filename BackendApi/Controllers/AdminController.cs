@@ -120,6 +120,63 @@ public class AdminController : ControllerBase
         return Ok(bookings);
     }
 
+    // ── Customers dashboard ────────────────────────────────────────────
+
+    /// <summary>Get all customers for the Customers dashboard (admin).</summary>
+    [HttpGet("customers")]
+    public async Task<IActionResult> GetCustomers()
+    {
+        var customers = await _adminService.GetAdminCustomersAsync();
+        return Ok(customers);
+    }
+
+    /// <summary>
+    /// Activate or deactivate a customer account. Body: { "status": "active" | "inactive" }.
+    /// 400 for an unrecognized status, 404 for a missing customer.
+    /// Success returns the updated customer row. (CSRF: the frontend fetches a
+    /// one-time token from GET /api/auth/csrf and echoes it in X-CSRF-TOKEN;
+    /// enforcement there is a follow-up, per AuthController.Csrf.)
+    /// </summary>
+    [HttpPatch("customers/{id:int}/status")]
+    public async Task<IActionResult> UpdateCustomerStatus(int id, [FromBody] UpdateStatusRequest request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var result = await _adminService.UpdateCustomerStatusAsync(id, request);
+        switch (result.Error)
+        {
+            case "invalid_status":
+                return BadRequest(new { error = "Customer status must be 'active' or 'inactive'." });
+            case "not_found":
+                return NotFound(new { error = "Customer not found." });
+            default:
+                return Ok(result.Customer);
+        }
+    }
+
+    // ── Items (listings) dashboard ─────────────────────────────────────
+
+    /// <summary>Get all listings for the admin Rentals page, row-shaped for the table.</summary>
+    [HttpGet("items")]
+    public async Task<IActionResult> GetItems()
+    {
+        var items = await _adminService.GetAdminItemsAsync();
+        return Ok(items);
+    }
+
+    /// <summary>
+    /// Create a listing manually from the admin dashboard. The free-form owner
+    /// name is matched to a user (or materialized as a placeholder user); the
+    /// listing starts "pending" unless IsFeatured is sent true.
+    /// Returns the created row (201) — the frontend then uploads images to it.
+    /// </summary>
+    [HttpPost("items")]
+    public async Task<IActionResult> CreateItem([FromBody] AdminItemCreateRequest request)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var item = await _adminService.CreateAdminItemAsync(request);
+        return Created($"api/admin/items/{item.Id}", item);
+    }
+
     // ── Refund requests ──────────────────────────────────────────────────
 
     /// <summary>Get all refund requests across payments, newest first.</summary>

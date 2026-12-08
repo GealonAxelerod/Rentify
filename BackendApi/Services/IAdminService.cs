@@ -16,4 +16,12 @@ public interface IAdminService
     Task<IEnumerable<AdminBookingDto>> GetAdminBookingsAsync();
     Task<IEnumerable<RefundRequestDto>> GetRefundRequestsAsync();
     Task<RefundRequestUpdateResult> UpdateRefundRequestStatusAsync(int refundId, UpdateStatusRequest request);
+
+    // ── Customers dashboard ─────────────────────────────────────────────
+    Task<IEnumerable<AdminCustomerDto>> GetAdminCustomersAsync();
+    Task<AdminCustomerStatusUpdateResult> UpdateCustomerStatusAsync(int customerId, UpdateStatusRequest request);
+
+    // ── Items (listings) dashboard ──────────────────────────────────────
+    Task<IEnumerable<AdminItemDto>> GetAdminItemsAsync();
+    Task<AdminItemDto> CreateAdminItemAsync(AdminItemCreateRequest request);
 }

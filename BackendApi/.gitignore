@@ -1,1 +1,9 @@
 wwwroot/uploads/
+bin/
+obj/
+*.user
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+appsettings.local.json

@@ -13,6 +13,14 @@ public class User
     public string LoginType { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>
+    /// Admin account status shown on the Customers dashboard ("active"/"inactive").
+    /// Admins flip it via PATCH /api/admin/customers/{id}/status; a deactivated
+    /// user cannot log in. Distinct from <see cref="Customer.Status"/>, which is
+    /// the automatic online/offline flag toggled by login/logout.
+    /// </summary>
+    public bool IsActive { get; set; } = true;
+
     // Navigation properties
     public Customer? Customer { get; set; }
     public Admin? Admin { get; set; }

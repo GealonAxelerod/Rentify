@@ -300,6 +300,209 @@ public class AdminService : IAdminService
         return new RefundRequestUpdateResult { Refund = RefundRequestMapper.Map(refund) };
     }
 
+    // ── Customers dashboard ─────────────────────────────────────────────
+
+    /// <summary>
+    /// Admin customer list for the Customers dashboard: every user that has a
+    /// Customer row, projected to the frontend shape. "active"/"inactive" maps
+    /// to User.IsActive (the admin toggle), NOT Customer.Status (the online flag).
+    /// </summary>
+    public async Task<IEnumerable<AdminCustomerDto>> GetAdminCustomersAsync()
+    {
+        var customers = await _context.Customers
+            .Include(c => c.User)
+            .OrderBy(c => c.CreatedAt)
+            .ToListAsync();
+
+        return customers
+            .Where(c => c.User != null)
+            .Select(c => MapAdminCustomer(c.CustomerId, c, c.User!))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Flip a customer's account status. Accepts "active"/"inactive"
+    /// (case-insensitive); updates User.IsActive and returns the updated row.
+    /// </summary>
+    public async Task<AdminCustomerStatusUpdateResult> UpdateCustomerStatusAsync(int customerId, UpdateStatusRequest request)
+    {
+        var status = (request.Status ?? string.Empty).Trim().ToLowerInvariant();
+        if (status is not ("active" or "inactive"))
+            return new AdminCustomerStatusUpdateResult { Error = "invalid_status" };
+
+        var customer = await _context.Customers
+            .Include(c => c.User)
+            .FirstOrDefaultAsync(c => c.CustomerId == customerId);
+        if (customer == null || customer.User == null)
+            return new AdminCustomerStatusUpdateResult { Error = "not_found" };
+
+        customer.User.IsActive = status == "active";
+        await _context.SaveChangesAsync();
+
+        return new AdminCustomerStatusUpdateResult { Customer = MapAdminCustomer(customerId, customer, customer.User) };
+    }
+
+    private static AdminCustomerDto MapAdminCustomer(int customerId, Customer customer, User user)
+    {
+        var name = $"{customer.FirstName} {customer.LastName}".Trim();
+        return new AdminCustomerDto
+        {
+            Id = customerId,
+            Name = string.IsNullOrEmpty(name) ? user.UserName ?? user.Email : name,
+            Email = user.Email,
+            Phone = customer.Phone,
+            JoinedDate = customer.CreatedAt,
+            Status = user.IsActive ? "active" : "inactive"
+        };
+    }
+
+    // ── Items (listings) dashboard ──────────────────────────────────────
+
+    /// <summary>
+    /// Admin listings list for the Rentals page. Rows are mapped to the frontend
+    /// contract: status derives from IsActive (rejected) + the latest approval
+    /// decision (active), owner is the owner user's display name.
+    /// </summary>
+    public async Task<IEnumerable<AdminItemDto>> GetAdminItemsAsync()
+    {
+        var listings = await _context.Listings
+            .Include(l => l.Owner)
+            .Include(l => l.Images)
+            .Include(l => l.Approvals)
+            .OrderByDescending(l => l.CreatedAt)
+            .ToListAsync();
+
+        // Latest approval decision per listing, in memory — cheap at dashboard scale.
+        var latestApproval = new Dictionary<int, string>();
+        foreach (var l in listings)
+        {
+            if (l.Approvals == null) continue;
+            var newest = l.Approvals
+                .Where(a => !string.IsNullOrEmpty(a.Decision))
+                .OrderByDescending(a => a.ReviewedAt)
+                .FirstOrDefault();
+            if (newest != null)
+                latestApproval[l.ListingId] = newest.Decision.ToLowerInvariant();
+        }
+
+        return listings.Select(l => MapAdminItem(l, latestApproval.GetValueOrDefault(l.ListingId))).ToList();
+    }
+
+    /// <summary>
+    /// Create a listing from the admin dashboard. The free-form owner name is
+    /// matched against existing users; when no user matches, a placeholder user
+    /// is created so the listing's FK always points at a real account. The new
+    /// listing starts "pending" unless the admin explicitly set IsFeatured (which
+    /// marks it approved-active).
+    /// </summary>
+    public async Task<AdminItemDto> CreateAdminItemAsync(AdminItemCreateRequest request)
+    {
+        var owner = await ResolveOwnerAsync(request.Owner);
+
+        // The items page has no per-item status route (its Review button is
+        // client-side only), so a new listing simply starts "pending". The
+        // latest-approval mapping in GetAdminItemsAsync will therefore render
+        // it as Pending until an approval row is added elsewhere.
+        var status = request.IsFeatured == true ? "approved" : "pending";
+
+        var listing = new Listing
+        {
+            Title = request.Title,
+            OwnerUserId = owner.UserId,
+            DailyRate = ParseDailyRate(request.Price),
+            Status = status,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.Listings.Add(listing);
+        await _context.SaveChangesAsync();
+
+        var dto = MapAdminItem(listing, status);
+        dto.Features = request.Features?.Where(f => !string.IsNullOrWhiteSpace(f))
+            .Select(f => f.Trim()).Take(4).ToList();
+        return dto;
+    }
+
+    /// <summary>
+    /// Match the free-form owner name against users (display name first, then
+    /// email). When nothing matches, create a placeholder user row (a random
+    /// unusable password hash) so the FK is always valid.
+    /// </summary>
+    private async Task<User> ResolveOwnerAsync(string ownerName)
+    {
+        var name = ownerName.Trim();
+        if (name.Length == 0) name = "Unassigned";
+
+        var user = await _context.Users
+            .FirstOrDefaultAsync(u => u.UserName == name || u.Email == name);
+        if (user != null) return user;
+
+        // Placeholder: unique email derived from the owner name + a short random suffix.
+        var slug = string.Concat(name
+            .Select(ch => char.IsLetterOrDigit(ch) ? ch : '_')
+            .Where(ch => ch != '_'))
+            .ToLowerInvariant();
+        if (slug.Length == 0) slug = "owner";
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+        var email = $"owner-{slug}-{suffix}@rentify.local";
+
+        user = new User
+        {
+            Email = email,
+            UserName = name,
+            LoginType = "Placeholder",
+            PasswordHash = "!!unusable!!",
+            CreatedAt = DateTime.UtcNow
+        };
+        await _context.Users.AddAsync(user);
+        await _context.SaveChangesAsync();
+        return user;
+    }
+
+    /// <summary>Extract the numeric rate from free-form price text; 0 when unparseable.</summary>
+    private static decimal ParseDailyRate(string? price)
+    {
+        if (string.IsNullOrWhiteSpace(price)) return 0;
+        var digits = new string(price.Where(char.IsDigit).ToArray());
+        return decimal.TryParse(digits, out var rate) ? rate : 0;
+    }
+
+    private static AdminItemDto MapAdminItem(Listing l, string? decision)
+    {
+        // Frontend row-state contract:
+        //   !isActive            -> "Rejected"
+        //   isActive + isFeatured -> "Active"
+        //   isActive (no feature) -> "Pending"
+        // Rejected when the latest decision or the row status says so; active
+        // when an approval exists; otherwise pending.
+        var rejected = decision == "rejected"
+            || l.Status?.Equals("rejected", StringComparison.OrdinalIgnoreCase) == true;
+        var active = !rejected
+            && (decision == "approved"
+                || l.Status?.Equals("approved", StringComparison.OrdinalIgnoreCase) == true);
+
+        var isActive = !rejected;
+        var isFeatured = active;
+
+        var images = l.Images?
+            .OrderBy(i => i.UploadedAt)
+            .Select(i => new AdminItemImage { ImageUrl = i.ImageUrl })
+            .ToList();
+
+        return new AdminItemDto
+        {
+            Id = l.ListingId,
+            Title = l.Title ?? string.Empty,
+            Owner = l.Owner?.UserName ?? l.Owner?.Email ?? "(unknown owner)",
+            Price = l.DailyRate.ToString("0.##"),
+            PricePeriod = $"₱{l.DailyRate.ToString("0.##")}/day",
+            IsActive = isActive,
+            IsFeatured = isFeatured,
+            Images = images,
+            ImageUrl = images?.FirstOrDefault()?.ImageUrl
+        };
+    }
+
     // ── Private helpers ─────────────────────────────────────────────────
 
     private static string GenerateStaffCode()
